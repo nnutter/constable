@@ -21,6 +21,7 @@ uv = "latest"
 shellcheck = "latest"
 shfmt = "latest"
 yamlfmt = "latest"
+"github:nnutter/fracture" = "latest"
 
 [tasks.upgrade]
 description = "Upgrade and commit mise tools and shared hk config"
