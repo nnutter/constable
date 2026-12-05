@@ -1,5 +1,6 @@
 [tools]
 jactionlint = "latest"
+"github:nnutter/fracture" = { version = "latest", "minimum_release_age" = "0" }
 "github:nnutter/mdlint" = { version = "latest", "minimum_release_age" = "0" }
 "github:nnutter/timber" = { version = "latest", "minimum_release_age" = "0" }
 "github:securego/gosec" = "latest"
@@ -21,7 +22,6 @@ uv = "latest"
 shellcheck = "latest"
 shfmt = "latest"
 yamlfmt = "latest"
-"github:nnutter/fracture" = "latest"
 
 [tasks.upgrade]
 description = "Upgrade and commit mise tools and shared hk config"
