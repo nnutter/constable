@@ -8,7 +8,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  validation:
+  validate-check:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -30,7 +30,7 @@ jobs:
         run: mise exec -- timber check "$BASE_SHA..$HEAD_SHA"
       - name: Run check
         run: mise run check
-  test:
+  validate-test:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
