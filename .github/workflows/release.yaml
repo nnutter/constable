@@ -6,6 +6,8 @@ permissions: {}
 concurrency:
   group: release
   cancel-in-progress: false
+env:
+  BINARY: constable
 jobs:
   build:
     permissions:
@@ -16,16 +18,11 @@ jobs:
       fail-fast: false
       matrix:
         platform:
-          - os: linux
-            arch: arm64
-          - os: linux
-            arch: amd64
-          - os: darwin
-            arch: arm64
-          - os: darwin
-            arch: amd64
+          - {os: linux, arch: arm64}
+          - {os: linux, arch: amd64}
+          - {os: darwin, arch: arm64}
+          - {os: darwin, arch: amd64}
     env:
-      BINARY: constable
       TAG: ${{ github.ref_name }}
     steps:
       - name: Check out repository
@@ -34,53 +31,90 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Install mise
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          minimum_release_age: 0s
+          auto_update: true
           # A cache from a pull request could reach the published artifacts.
           cache: false
+          install_args: go
+      # A static binary runs on both platforms without a C toolchain per target.
+      # The link flag suits a main package that declares `var version string`.
       - name: Build
         env:
           GOOS: ${{ matrix.platform.os }}
           GOARCH: ${{ matrix.platform.arch }}
         run: |
-          # The archive name carries the version; the binary inside keeps the
-          # stable name that users and installers put on PATH.
+          name="${BINARY}_${TAG}_${GOOS}_${GOARCH}"
           CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${TAG}" -o "$BINARY" ./cmd/constable
-          tar -czf "${BINARY}_${TAG}_${GOOS}_${GOARCH}.tar.gz" "$BINARY"
-      - name: Upload
+          tar -czf "${name}.tar.gz" "$BINARY"
+      - name: Upload the artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.platform.os }}-${{ matrix.platform.arch }}
+          name: binary-${{ matrix.platform.os }}-${{ matrix.platform.arch }}
           path: ${{ env.BINARY }}_${{ env.TAG }}_${{ matrix.platform.os }}_${{ matrix.platform.arch }}.tar.gz
           if-no-files-found: error
-  publish:
+  # Sign in a separate job without permission to write the release.
+  packslip:
     needs: build
     permissions:
-      attestations: write
-      contents: write
+      contents: read
       id-token: write
+      attestations: write
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Download the archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: binary-*
+          path: dist
+          merge-multiple: true
+      - name: Sign the release manifest
+        uses: jdx/packslip@85105b1b987eb6f1e7c90e8a7bb84ac204370749 # v1.11.6
+        with:
+          artifacts: dist/*.tar.gz
+          bin: ${{ env.BINARY }}
+          upload: false
+      - name: Upload the signed manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packslip
+          path: packslip/packslip.sigstore.json
+          if-no-files-found: error
+  publish:
+    needs: [build, packslip]
+    permissions:
+      contents: write
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
-      GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.ref_name }}
     steps:
-      - name: Generate a token
+      - name: Generate a token for the tap trigger
+        if: vars.APP_CLIENT_ID != ''
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           permission-contents: write
-      - name: Download the artifacts
+      - name: Download the archives
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: binary-*
           path: dist
           merge-multiple: true
-      - name: Make the checksums
+      - name: Download the signed manifest
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packslip
+          path: dist
+      - name: Write the checksums
         run: cd dist && sha256sum -- *.tar.gz > checksums.txt
+      # Each step below is idempotent, so a re-run after a failed upload
+      # finishes the release instead of failing on an existing draft.
       - name: Read the release state
         id: state
         run: |
@@ -95,18 +129,9 @@ jobs:
         run: gh release create "$TAG" --verify-tag --draft --generate-notes --title "$TAG"
       - name: Upload the assets
         run: gh release upload "$TAG" dist/* --clobber
-      # The checksums say the files did not change in transit; the packslip
-      # records the executable inside each archive and signs every digest
-      # with this workflow's identity. See https://packslip.dev.
-      - name: Publish the packslip
-        uses: jdx/packslip@9d5b1c469ba90d26b6dbd0a0162e84a95da524d5 # v1.11.5
-        with:
-          artifacts: dist/*.tar.gz
-          bin: constable
-      # GITHUB_TOKEN starts no workflow run, so the app token publishes the
-      # release and starts the tap update.
+      # GITHUB_TOKEN cannot trigger the tap workflow on release publication.
       - name: Publish the release
         if: steps.state.outputs.state != 'published'
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
         run: gh release edit "$TAG" --draft=false --latest

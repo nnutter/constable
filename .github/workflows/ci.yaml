@@ -8,7 +8,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  validation:
+  validate-check:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -18,7 +18,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Install mise
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           auto_update: true
           minimum_release_age: 0s
@@ -30,7 +30,7 @@ jobs:
         run: mise exec -- timber check "$BASE_SHA..$HEAD_SHA"
       - name: Run check
         run: mise run check
-  test:
+  validate-test:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -44,7 +44,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Install mise
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           auto_update: true
           minimum_release_age: 0s
