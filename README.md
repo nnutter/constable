@@ -235,6 +235,25 @@ An explicit `-nilaway_config.include-pkgs` wins over `-nilaway.include-all-pkgs`
 The `nilaway_config` prefix is the name of the analyzer that holds the configuration, not the name of the analyzer that reports the diagnostic.
 The driver registers the flags of a required analyzer, so that flag reaches the analyzer that reads it.
 
+## Metrics
+
+constable appends one JSON line per run to `$XDG_STATE_HOME/analysis-metrics/events.jsonl` (falling back to `~/.local/state/analysis-metrics/events.jsonl`).
+Each record captures the run mode, exit code, load and analysis durations, package count, fix passes, files fixed, and per-analyzer counts (`duration_ms`, `diagnostics`, `suggested_fixes`, `fixed`, `errors`).
+
+Write failures log a warning to stderr and never change constable's exit code or stdout.
+
+- Pass `-no-metrics` or set `ANALYSIS_METRICS_DISABLE=1` to disable metrics recording.
+- Set `ANALYSIS_METRICS_PATH` to override the output file path.
+- Set `ANALYSIS_CONTEXT` (for example `agent`) to label how constable was invoked; when unset, constable detects `ci`, `hook`, or `manual`.
+
+Example query with DuckDB:
+
+```sql
+SELECT tool, key AS analyzer, count(*) AS runs, sum(value.diagnostics) AS diagnostics, sum(value.fixed) AS fixed, avg(value.duration_ms) AS avg_ms
+FROM read_json_auto('~/.local/state/analysis-metrics/events.jsonl'), unnest(map_entries(analyzers))
+GROUP BY tool, analyzer;
+```
+
 ## Development
 
 Run all fixes,
