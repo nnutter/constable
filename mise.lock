@@ -50,45 +50,45 @@ url_api = "https://api.github.com/repos/betterleaks/betterleaks/releases/assets/
 provenance = "cosign"
 
 [[tools."github:nnutter/fracture"]]
-version = "0.4.3"
+version = "0.4.4"
 backend = "github:nnutter/fracture"
 specifiers = ["latest"]
 unsupported_platforms = ["windows-x64"]
 
 [tools."github:nnutter/fracture"."platforms.linux-arm64"]
-checksum = "sha256:502e1948c8b9e12e4fe65a01baea8a4a811107b88af9c0cc5e53c39cd7cfc774"
-url = "https://github.com/nnutter/fracture/releases/download/v0.4.3/fracture_v0.4.3_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/nnutter/fracture/releases/assets/838401627"
+checksum = "sha256:2aa481c3af6ec0516b11bf36333dcaf3cb0440e2b736c5afb38d078027012ed2"
+url = "https://github.com/nnutter/fracture/releases/download/v0.4.4/fracture_v0.4.4_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/nnutter/fracture/releases/assets/853009242"
 provenance = "github-attestations"
 
 [tools."github:nnutter/fracture"."platforms.linux-arm64-musl"]
-checksum = "sha256:502e1948c8b9e12e4fe65a01baea8a4a811107b88af9c0cc5e53c39cd7cfc774"
-url = "https://github.com/nnutter/fracture/releases/download/v0.4.3/fracture_v0.4.3_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/nnutter/fracture/releases/assets/838401627"
+checksum = "sha256:2aa481c3af6ec0516b11bf36333dcaf3cb0440e2b736c5afb38d078027012ed2"
+url = "https://github.com/nnutter/fracture/releases/download/v0.4.4/fracture_v0.4.4_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/nnutter/fracture/releases/assets/853009242"
 provenance = "github-attestations"
 
 [tools."github:nnutter/fracture"."platforms.linux-x64"]
-checksum = "sha256:e4d235f96b5d4c1fbf12744290d65f9ed7f02fd11ba1d43e26964fc474d58d3e"
-url = "https://github.com/nnutter/fracture/releases/download/v0.4.3/fracture_v0.4.3_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/nnutter/fracture/releases/assets/838401628"
+checksum = "sha256:86c556f252943867c4ac25b918215142f3ced5b1a96684d74be48abd0945f693"
+url = "https://github.com/nnutter/fracture/releases/download/v0.4.4/fracture_v0.4.4_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/nnutter/fracture/releases/assets/853009238"
 provenance = "github-attestations"
 
 [tools."github:nnutter/fracture"."platforms.linux-x64-musl"]
-checksum = "sha256:e4d235f96b5d4c1fbf12744290d65f9ed7f02fd11ba1d43e26964fc474d58d3e"
-url = "https://github.com/nnutter/fracture/releases/download/v0.4.3/fracture_v0.4.3_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/nnutter/fracture/releases/assets/838401628"
+checksum = "sha256:86c556f252943867c4ac25b918215142f3ced5b1a96684d74be48abd0945f693"
+url = "https://github.com/nnutter/fracture/releases/download/v0.4.4/fracture_v0.4.4_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/nnutter/fracture/releases/assets/853009238"
 provenance = "github-attestations"
 
 [tools."github:nnutter/fracture"."platforms.macos-arm64"]
-checksum = "sha256:0a9addb7fc8acd629b98855546620371a37af3b2024b28ac8ddb4d892e3f35da"
-url = "https://github.com/nnutter/fracture/releases/download/v0.4.3/fracture_v0.4.3_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/nnutter/fracture/releases/assets/838401615"
+checksum = "sha256:adb6b38c92653b21d623d1fb468f1cc7bbdc197355c48766138a600c0db85e9b"
+url = "https://github.com/nnutter/fracture/releases/download/v0.4.4/fracture_v0.4.4_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/nnutter/fracture/releases/assets/853009243"
 provenance = "github-attestations"
 
 [tools."github:nnutter/fracture"."platforms.macos-x64"]
-checksum = "sha256:061d079d45d7786f444681a8231b351f239c536d9e8ea6502ec2f7d7617707e9"
-url = "https://github.com/nnutter/fracture/releases/download/v0.4.3/fracture_v0.4.3_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/nnutter/fracture/releases/assets/838401606"
+checksum = "sha256:b8313334a6e64a6c1663cd862bd057b2618844f713626afb1da84365efd63b7c"
+url = "https://github.com/nnutter/fracture/releases/download/v0.4.4/fracture_v0.4.4_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/nnutter/fracture/releases/assets/853009241"
 provenance = "github-attestations"
 
 [[tools."github:nnutter/mdlint"]]
@@ -139,45 +139,45 @@ url_api = "https://api.github.com/repos/nnutter/mdlint/releases/assets/780337303
 provenance = "github-attestations"
 
 [[tools."github:nnutter/timber"]]
-version = "0.34.0"
+version = "0.35.1"
 backend = "github:nnutter/timber"
 specifiers = ["latest"]
 unsupported_platforms = ["windows-x64"]
 
 [tools."github:nnutter/timber"."platforms.linux-arm64"]
-checksum = "sha256:6936258aa7fd5b0e39b09f3bdad58257f292c3eec118e016c3f1930ae2570269"
-url = "https://github.com/nnutter/timber/releases/download/v0.34.0/timber_v0.34.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/nnutter/timber/releases/assets/848071139"
+checksum = "sha256:7ea925ba612bff8fbdbb976a155ea05bb111685d629dcfc098d6c829a29814da"
+url = "https://github.com/nnutter/timber/releases/download/v0.35.1/timber_v0.35.1_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/nnutter/timber/releases/assets/860207799"
 provenance = "github-attestations"
 
 [tools."github:nnutter/timber"."platforms.linux-arm64-musl"]
-checksum = "sha256:6936258aa7fd5b0e39b09f3bdad58257f292c3eec118e016c3f1930ae2570269"
-url = "https://github.com/nnutter/timber/releases/download/v0.34.0/timber_v0.34.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/nnutter/timber/releases/assets/848071139"
+checksum = "sha256:7ea925ba612bff8fbdbb976a155ea05bb111685d629dcfc098d6c829a29814da"
+url = "https://github.com/nnutter/timber/releases/download/v0.35.1/timber_v0.35.1_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/nnutter/timber/releases/assets/860207799"
 provenance = "github-attestations"
 
 [tools."github:nnutter/timber"."platforms.linux-x64"]
-checksum = "sha256:83774e7aa0012de4ab851a14816f419b99df00f322f6d1bb8bf9d83f6a4c70b1"
-url = "https://github.com/nnutter/timber/releases/download/v0.34.0/timber_v0.34.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/nnutter/timber/releases/assets/848071128"
+checksum = "sha256:b3cb08bd3e825e03164784dd3bd82d66e23c4b3349e58aefd0b17c4d1fb47619"
+url = "https://github.com/nnutter/timber/releases/download/v0.35.1/timber_v0.35.1_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/nnutter/timber/releases/assets/860207743"
 provenance = "github-attestations"
 
 [tools."github:nnutter/timber"."platforms.linux-x64-musl"]
-checksum = "sha256:83774e7aa0012de4ab851a14816f419b99df00f322f6d1bb8bf9d83f6a4c70b1"
-url = "https://github.com/nnutter/timber/releases/download/v0.34.0/timber_v0.34.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/nnutter/timber/releases/assets/848071128"
+checksum = "sha256:b3cb08bd3e825e03164784dd3bd82d66e23c4b3349e58aefd0b17c4d1fb47619"
+url = "https://github.com/nnutter/timber/releases/download/v0.35.1/timber_v0.35.1_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/nnutter/timber/releases/assets/860207743"
 provenance = "github-attestations"
 
 [tools."github:nnutter/timber"."platforms.macos-arm64"]
-checksum = "sha256:c9b8fc8f76176005fdb39e30d789afe33069542e55bd3798bbc5756e588c9fca"
-url = "https://github.com/nnutter/timber/releases/download/v0.34.0/timber_v0.34.0_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/nnutter/timber/releases/assets/848071133"
+checksum = "sha256:23fcb973f0af842198df5bed25c6f7a2a656922b532ba06645694d475997a41a"
+url = "https://github.com/nnutter/timber/releases/download/v0.35.1/timber_v0.35.1_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/nnutter/timber/releases/assets/860207747"
 provenance = "github-attestations"
 
 [tools."github:nnutter/timber"."platforms.macos-x64"]
-checksum = "sha256:2282cbcd8d576c4ffc262101e35e8ad33e6f5521465d022e5bcfb0e766d1fea7"
-url = "https://github.com/nnutter/timber/releases/download/v0.34.0/timber_v0.34.0_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/nnutter/timber/releases/assets/848071134"
+checksum = "sha256:58e06ff0c2cebb0a59d378d9201dad0f815e6ff44c5a3db44a6418a5f69cba3e"
+url = "https://github.com/nnutter/timber/releases/download/v0.35.1/timber_v0.35.1_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/nnutter/timber/releases/assets/860207748"
 provenance = "github-attestations"
 
 [[tools."github:securego/gosec"]]
@@ -266,7 +266,7 @@ backend = "go:github.com/kojah/gohawk"
 specifiers = ["latest"]
 
 [[tools."go:golang.org/x/tools/cmd/goimports"]]
-version = "0.53.0"
+version = "0.54.0"
 backend = "go:golang.org/x/tools/cmd/goimports"
 specifiers = ["latest"]
 
@@ -452,43 +452,43 @@ specifiers = ["latest"]
 uv = { path = ".mise/locks/pypi-agentskills-tools/0.9.0", digest = "sha256:49b45405d7acd3fe5570bf3f0a9bfcb9177a19b4bf504348f1be8a4c4abae6fc" }
 
 [[tools.python]]
-version = "3.14.10"
+version = "3.14.11"
 backend = "core:python"
 specifiers = ["3.14"]
 
 [tools.python."platforms.linux-arm64"]
-checksum = "sha256:38fd50f07170adc29d481913d1c30b17ecb538fbe290315fe1f83d84fdd5b694"
-url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/cpython-3.14.10+20261110-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz"
+checksum = "sha256:21f1164afe6e7c5908b46d4b0759bb6dc7d7bb89fb8f1e5bbcdddfd9cd3adb35"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261208/cpython-3.14.11+20261208-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz"
 provenance = "github-attestations"
 
 [tools.python."platforms.linux-arm64-musl"]
-checksum = "sha256:75c04e5fa8105d95f8c84cca05a32b122d000dbbeb4cb4a81a1da5009636a42d"
-url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/cpython-3.14.10+20261110-aarch64-unknown-linux-musl-install_only_stripped.tar.gz"
+checksum = "sha256:c7a791277b6f2b2a91664d0f207e0ef04507cdd361c65cb5412180809c03fa5b"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261208/cpython-3.14.11+20261208-aarch64-unknown-linux-musl-install_only_stripped.tar.gz"
 provenance = "github-attestations"
 
 [tools.python."platforms.linux-x64"]
-checksum = "sha256:c2ff2e97422f5d3896a16e0317fd212ba977bbf2688d93a6f7a03d817506bd30"
-url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/cpython-3.14.10+20261110-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+checksum = "sha256:93d340a59969c47302e6f8e2a4fd8014d01f83996062dc3c3881a6f57ed86d3e"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261208/cpython-3.14.11+20261208-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
 provenance = "github-attestations"
 
 [tools.python."platforms.linux-x64-musl"]
-checksum = "sha256:eff469445ef67410c1bea2370c9d3032dcacb639e9711c891d92b846a7dc5ec3"
-url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/cpython-3.14.10+20261110-x86_64-unknown-linux-musl-install_only_stripped.tar.gz"
+checksum = "sha256:9abc91d1aa95102e2c0300ba20ac83d1a107e6a79df4a151b0427936eeae0d89"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261208/cpython-3.14.11+20261208-x86_64-unknown-linux-musl-install_only_stripped.tar.gz"
 provenance = "github-attestations"
 
 [tools.python."platforms.macos-arm64"]
-checksum = "sha256:f15ec3d15460dd66c2eb88639b152cd9040e7d1ece11e38bf89e8f53f0171e02"
-url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/cpython-3.14.10+20261110-aarch64-apple-darwin-install_only_stripped.tar.gz"
+checksum = "sha256:a69f847675d178c7569555ba9d5972eacbc35c537a9dae8cfe659aace7bff657"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261208/cpython-3.14.11+20261208-aarch64-apple-darwin-install_only_stripped.tar.gz"
 provenance = "github-attestations"
 
 [tools.python."platforms.macos-x64"]
-checksum = "sha256:85f8e54798e8e6aa58d2253f013d815c5616343cc0d15cbea882fca78bdfeae2"
-url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/cpython-3.14.10+20261110-x86_64-apple-darwin-install_only_stripped.tar.gz"
+checksum = "sha256:7edb3fba65467e121e3f95e33312b2b22ec4d4e9fdcd8b97ecb4e3ef4f03c486"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261208/cpython-3.14.11+20261208-x86_64-apple-darwin-install_only_stripped.tar.gz"
 provenance = "github-attestations"
 
 [tools.python."platforms.windows-x64"]
-checksum = "sha256:32b6cf90a03e2bc15fda8d2ab7ff78c4870f138887d612932650ce764efaab8f"
-url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/cpython-3.14.10+20261110-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
+checksum = "sha256:aade01f9a22fdc7a96afed11132b89334676f0e5ce4f57554b3d4bff6080e6a2"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261208/cpython-3.14.11+20261208-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
 provenance = "github-attestations"
 
 [[tools.shellcheck]]
@@ -626,50 +626,50 @@ url = "https://github.com/dominikh/go-tools/releases/download/2026.2.2/staticche
 url_api = "https://api.github.com/repos/dominikh/go-tools/releases/assets/633962362"
 
 [[tools.tombi]]
-version = "1.11.4"
+version = "1.12.0"
 backend = "aqua:tombi-toml/tombi"
 specifiers = ["latest"]
 
 [tools.tombi."platforms.linux-arm64"]
-checksum = "sha256:b87d2a5b98e3c489e290da7565173b9578f0bfdd0993b8dbba50396a92efabe8"
-url = "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/826137081"
+checksum = "sha256:cddbe3a4cf0ca32e1ad92041d5db28f27feb4403c784aca53e25bae5245179b3"
+url = "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/856060812"
 provenance = "github-attestations"
 
 [tools.tombi."platforms.linux-arm64-musl"]
-checksum = "sha256:b87d2a5b98e3c489e290da7565173b9578f0bfdd0993b8dbba50396a92efabe8"
-url = "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/826137081"
+checksum = "sha256:cddbe3a4cf0ca32e1ad92041d5db28f27feb4403c784aca53e25bae5245179b3"
+url = "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/856060812"
 provenance = "github-attestations"
 
 [tools.tombi."platforms.linux-x64"]
-checksum = "sha256:6f9146498d2c3f8a1db9a4ea5b3b3e32ab1000c53d9392b6141aafc0c22d0b6b"
-url = "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/826137165"
+checksum = "sha256:54dc0e8041b5e0cf4e8ad51687789a88c251cc478f299899bf0d2a2a7dc9b474"
+url = "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/856061035"
 provenance = "github-attestations"
 
 [tools.tombi."platforms.linux-x64-musl"]
-checksum = "sha256:6f9146498d2c3f8a1db9a4ea5b3b3e32ab1000c53d9392b6141aafc0c22d0b6b"
-url = "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/826137165"
+checksum = "sha256:54dc0e8041b5e0cf4e8ad51687789a88c251cc478f299899bf0d2a2a7dc9b474"
+url = "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/856061035"
 provenance = "github-attestations"
 
 [tools.tombi."platforms.macos-arm64"]
-checksum = "sha256:b80f3efcb6ea9bab05b26855d1c4c2173bddbcf77da89494c0c04c62facaa92c"
-url = "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/826137083"
+checksum = "sha256:84b81a11b2ad176496d8e244aab65cc92643ca873d500d8e6a83052250e0c15a"
+url = "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/856060807"
 provenance = "github-attestations"
 
 [tools.tombi."platforms.macos-x64"]
-checksum = "sha256:50fa598299dc4f4fbd4cdbbfd6bde11c57fbf6853a65511099ad8c886ec2d01f"
-url = "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/826137085"
+checksum = "sha256:52c17958abb5a445fd9d06544d4c0c617e927c753cd010b7feb55609003d6a17"
+url = "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/856060797"
 provenance = "github-attestations"
 
 [tools.tombi."platforms.windows-x64"]
-checksum = "sha256:0a009e3c4ffbe34d02565c56f304a47d5b5a4caed83934c2c3d5d8f5279c1999"
-url = "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/826137152"
+checksum = "sha256:9e58fccae8a9af1d293ab905cc12cfa3a019c6ba6cdd70af8ac8ec6ccc3ea2a3"
+url = "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/856060975"
 provenance = "github-attestations"
 
 [[tools.uv]]
