@@ -20,6 +20,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
+	"time"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/checker"
@@ -27,6 +28,7 @@ import (
 	"golang.org/x/tools/go/packages"
 
 	"github.com/nnutter/constable/internal/generated"
+	"github.com/nnutter/constable/internal/metrics"
 )
 
 // Options controls driver output.
@@ -45,6 +47,13 @@ type Options struct {
 	// Main copies Hooks.AfterLoad here, so Run and its fix passes call the
 	// same hook.
 	AfterLoad func(roots []*packages.Package)
+
+	// Tool, Version, MetricsPath, and MetricsContext configure local JSONL run
+	// metrics. When MetricsPath is empty, no metrics are written.
+	Tool           string
+	Version        string
+	MetricsPath    string
+	MetricsContext string
 }
 
 // Hooks are the steps that a command supplies to the driver.
@@ -157,10 +166,15 @@ func Main(version string, hooks Hooks, analyzers ...*analysis.Analyzer) {
 	flag.BoolVar(&opts.FixCommits, "fix-commits", false, "with -fix, commit each fixed file separately with a Refactor: message")
 	flag.BoolVar(&opts.IncludeTests, "test", true, "indicates whether test files should be analyzed, too")
 	includeGenerated := flag.Bool("include-generated", false, "report in generated files, which constable skips by default")
+	noMetrics := flag.Bool("no-metrics", false, "disable writing run metrics to the local JSONL log")
 
 	flag.Parse()
 
 	generated.Include(*includeGenerated)
+	opts.Tool = progname
+	opts.Version = resolveVersion(version)
+	opts.MetricsPath = metrics.ResolvePath(*noMetrics, os.Getenv, os.UserHomeDir)
+	opts.MetricsContext = metrics.DetectContext(os.Getenv)
 
 	if *printFlags {
 		writeFlagsJSON()
@@ -475,6 +489,9 @@ func writeAnalyzerFlags(a *analysis.Analyzer, seen map[*analysis.Analyzer]bool) 
 // diagnostics with paths relative to the current working directory.
 // It returns the appropriate exit code.
 func Run(args []string, analyzers []*analysis.Analyzer, opts Options) (exitcode int) {
+	rec := newRunRecorder(opts)
+	defer func() { rec.finish(exitcode) }()
+
 	exitAtLeast := func(code int) {
 		exitcode = max(code, exitcode)
 	}
@@ -484,6 +501,7 @@ func Run(args []string, analyzers []*analysis.Analyzer, opts Options) (exitcode 
 		log.Print(err)
 		return 1
 	}
+	rec.cwd = cwd
 
 	if err := validateFixCommits(opts); err != nil {
 		log.Print(err)
@@ -491,10 +509,12 @@ func Run(args []string, analyzers []*analysis.Analyzer, opts Options) (exitcode 
 	}
 
 	if opts.Fix {
-		return runFixes(args, analyzers, opts, cwd)
+		return runFixes(args, analyzers, opts, cwd, rec)
 	}
 
+	loadStart := time.Now()
 	initial, _, err := load(args, opts, needFacts(analyzers), nil)
+	rec.recordLoad(time.Since(loadStart), initial, cwd)
 	if err != nil {
 		log.Print(err)
 		exitAtLeast(1)
@@ -507,6 +527,7 @@ func Run(args []string, analyzers []*analysis.Analyzer, opts Options) (exitcode 
 		exitAtLeast(1)
 	}
 
+	analyzeStart := time.Now()
 	graph, err := checker.Analyze(analyzers, initial, &checker.Options{})
 	if err != nil {
 		log.Print(err)
@@ -514,6 +535,7 @@ func Run(args []string, analyzers []*analysis.Analyzer, opts Options) (exitcode 
 		return exitcode
 	}
 	dropSupersededDiagnostics(graph)
+	rec.recordAnalyze(time.Since(analyzeStart), graph, analyzers)
 
 	return outputResult(graph, cwd, opts, exitcode, false, nil)
 }
@@ -559,7 +581,7 @@ func overlayAnalyzers(analyzers []*analysis.Analyzer, overlay map[string][]byte)
 	return result
 }
 
-func runFixes(args []string, analyzers []*analysis.Analyzer, opts Options, cwd string) int {
+func runFixes(args []string, analyzers []*analysis.Analyzer, opts Options, cwd string, rec *runRecorder) int {
 	original := make(map[string][]byte)
 	analyzersByFile := make(map[string]map[string]bool)
 	state := make(map[string][]byte)
@@ -570,11 +592,12 @@ func runFixes(args []string, analyzers []*analysis.Analyzer, opts Options, cwd s
 		overlay := state
 		var sources map[*token.File][]byte
 		var err error
-		graph, sources, err = analyzeFixPass(args, analyzers, opts, overlay)
+		graph, sources, err = analyzeFixPass(args, analyzers, opts, cwd, overlay, rec)
 		if err != nil {
 			log.Print(err)
 			return 1
 		}
+		rec.recordFixPass()
 		if pass == 0 {
 			passLimit = fixPassLimit(sources)
 		}
@@ -589,12 +612,14 @@ func runFixes(args []string, analyzers []*analysis.Analyzer, opts Options, cwd s
 				log.Print(err)
 				return outputResult(graph, cwd, opts, 0, true, overlay)
 			}
+			rec.recordFixesApplied(opts.Diff, len(changedFixFiles(original, state)))
 			if err := commitFinalFixes(original, state, analyzersByFile, cwd, opts.FixCommits); err != nil {
 				log.Print(err)
 				return outputResult(graph, cwd, opts, 0, true, overlay)
 			}
 			return outputResult(graph, cwd, opts, 0, false, overlay)
 		}
+		rec.recordPassFixed(graph)
 		next, changed, err := prepareFixPass(files, original, state)
 		if err != nil {
 			log.Print(err)
@@ -624,8 +649,10 @@ func fixPassLimit(sources map[*token.File][]byte) int {
 	return max(1000, size)
 }
 
-func analyzeFixPass(args []string, analyzers []*analysis.Analyzer, opts Options, overlay map[string][]byte) (*checker.Graph, map[*token.File][]byte, error) {
+func analyzeFixPass(args []string, analyzers []*analysis.Analyzer, opts Options, cwd string, overlay map[string][]byte, rec *runRecorder) (*checker.Graph, map[*token.File][]byte, error) {
+	loadStart := time.Now()
 	initial, sources, err := load(args, opts, needFacts(analyzers), overlay)
+	rec.recordLoad(time.Since(loadStart), initial, cwd)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -635,9 +662,11 @@ func analyzeFixPass(args []string, analyzers []*analysis.Analyzer, opts Options,
 
 	opts.afterLoad(initial)
 
+	analyzeStart := time.Now()
 	graph, err := checker.Analyze(overlayAnalyzers(analyzers, overlay), initial, &checker.Options{})
 	if err == nil {
 		dropSupersededDiagnostics(graph)
+		rec.recordAnalyze(time.Since(analyzeStart), graph, analyzers)
 	}
 	return graph, sources, err
 }

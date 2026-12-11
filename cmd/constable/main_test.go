@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json/v2"
 	"maps"
 	"os"
 	"os/exec"
@@ -13,6 +14,8 @@ import (
 	"github.com/nnutter/gittest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nnutter/constable/internal/metrics"
 )
 
 type module struct {
@@ -620,14 +623,81 @@ func writeModule(t *testing.T, m module) string {
 func runConstable(t *testing.T, binary string, moduleDir string, extraArgs ...string) (string, error) {
 	t.Helper()
 
+	return runConstableWithEnv(t, binary, moduleDir, []string{metrics.EnvDisable + "=1"}, extraArgs...)
+}
+
+func runConstableWithEnv(t *testing.T, binary string, moduleDir string, extraEnv []string, extraArgs ...string) (string, error) {
+	t.Helper()
+
 	args := append(extraArgs, "./...")
 	command := exec.Command(binary, args...)
 	command.Dir = moduleDir
-	command.Env = gittest.WithEnviron()
+	command.Env = append(gittest.WithEnviron(), extraEnv...)
 	var output bytes.Buffer
 	command.Stdout = &output
 	command.Stderr = &output
 	err := command.Run()
 
 	return output.String(), err
+}
+
+func TestCLIMetricsDefaultPath(t *testing.T) {
+	binary := buildBinary(t)
+	moduleDir := writeModule(t, module{
+		GoMod: []string{"module example.com/clean", "", "go 1.26"},
+		Files: map[string][]string{"a.go": {"package clean", "", "func F() {}"}},
+	})
+	stateHome := t.TempDir()
+
+	output, err := runConstableWithEnv(t, binary, moduleDir, []string{
+		"XDG_STATE_HOME=" + stateHome,
+		metrics.EnvPath + "=",
+		metrics.EnvDisable + "=",
+		metrics.EnvContext + "=agent",
+	})
+	require.NoError(t, err, output)
+
+	metricsFile := filepath.Join(stateHome, "analysis-metrics", "events.jsonl")
+	raw, err := os.ReadFile(metricsFile)
+	require.NoError(t, err)
+
+	var ev metrics.RunEvent
+	require.NoError(t, json.Unmarshal(bytes.TrimSpace(raw), &ev))
+	assert.Equal(t, metrics.SchemaVersion, ev.SchemaVersion)
+	assert.Equal(t, "example.com/clean", ev.Repo)
+	assert.Equal(t, "agent", ev.Context)
+	assert.Equal(t, "check", ev.Mode)
+	assert.Equal(t, 0, ev.ExitCode)
+	assert.Contains(t, ev.Analyzers, "nilaway")
+	assert.Contains(t, ev.Analyzers, "lean")
+}
+
+func TestCLIMetricsOptOut(t *testing.T) {
+	binary := buildBinary(t)
+	moduleDir := writeModule(t, module{
+		GoMod: []string{"module example.com/clean", "", "go 1.26"},
+		Files: map[string][]string{"a.go": {"package clean", "", "func F() {}"}},
+	})
+
+	t.Run("no-metrics flag", func(t *testing.T) {
+		metricsFile := filepath.Join(t.TempDir(), "events.jsonl")
+		output, err := runConstableWithEnv(t, binary, moduleDir, []string{
+			metrics.EnvPath + "=" + metricsFile,
+			metrics.EnvDisable + "=",
+		}, "-no-metrics")
+		require.NoError(t, err, output)
+		_, statErr := os.Stat(metricsFile)
+		assert.ErrorIs(t, statErr, os.ErrNotExist)
+	})
+
+	t.Run("disable env var", func(t *testing.T) {
+		metricsFile := filepath.Join(t.TempDir(), "events.jsonl")
+		output, err := runConstableWithEnv(t, binary, moduleDir, []string{
+			metrics.EnvPath + "=" + metricsFile,
+			metrics.EnvDisable + "=1",
+		})
+		require.NoError(t, err, output)
+		_, statErr := os.Stat(metricsFile)
+		assert.ErrorIs(t, statErr, os.ErrNotExist)
+	})
 }
