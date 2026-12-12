@@ -2,13 +2,13 @@
 // nnutter/hk-config. The hk-config version must target the hk pin in
 // mise.toml, and the revision is the newest one released for that hk version.
 amends
-  "package://github.com/nnutter/hk-config/releases/download/v2.15.0-5/hk-config@2.15.0-5#/Config.pkl"
+  "package://github.com/nnutter/hk-config/releases/download/v2.16.0-0/hk-config@2.16.0-0#/Config.pkl"
 
 import
-  "package://github.com/nnutter/hk-config/releases/download/v2.15.0-5/hk-config@2.15.0-5#/Builtins.pkl"
+  "package://github.com/nnutter/hk-config/releases/download/v2.16.0-0/hk-config@2.16.0-0#/Builtins.pkl"
   as Extra
 import
-  "package://github.com/nnutter/hk-config/releases/download/v2.15.0-5/hk-config@2.15.0-5#/Hooks.pkl"
+  "package://github.com/nnutter/hk-config/releases/download/v2.16.0-0/hk-config@2.16.0-0#/Hooks.pkl"
   as Hooks
 
 /// Test fixtures hold deliberately invalid input for the tests that read them.
