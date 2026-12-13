@@ -136,7 +136,7 @@ func TestRunMetricsWriteErrorDoesNotAffectExitCode(t *testing.T) {
 		},
 	)
 	assert.Equal(t, 0, code)
-	assert.Contains(t, logBuf.String(), "write metrics:")
+	assert.Contains(t, logBuf.String(), "warning: analysis metrics not recorded")
 }
 
 func writeDriverMetricsModule(t *testing.T, source string) string {

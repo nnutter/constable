@@ -56,20 +56,23 @@ func Append(path string, event RunEvent) error {
 	line := append(data, '\n')
 
 	dir := filepath.Dir(path)
+	// The errors from the os package already name the operation, the path, and
+	// the cause. Wrapping them repeats the path and makes the caller's warning
+	// long, so return them as they are.
 	if err := os.MkdirAll(dir, 0o750); err != nil {
-		return fmt.Errorf("create metrics directory %s: %w", dir, err)
+		return err
 	}
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600) // #nosec G304 -- Metrics path is explicitly configured by the user or XDG state home.
 	if err != nil {
-		return fmt.Errorf("open metrics file %s: %w", path, err)
+		return err
 	}
 	_, writeErr := file.Write(line)
 	closeErr := file.Close()
 	if writeErr != nil {
-		return fmt.Errorf("write metrics file %s: %w", path, writeErr)
+		return writeErr
 	}
 	if closeErr != nil {
-		return fmt.Errorf("close metrics file %s: %w", path, closeErr)
+		return closeErr
 	}
 	return nil
 }

@@ -629,16 +629,82 @@ func runConstable(t *testing.T, binary string, moduleDir string, extraArgs ...st
 func runConstableWithEnv(t *testing.T, binary string, moduleDir string, extraEnv []string, extraArgs ...string) (string, error) {
 	t.Helper()
 
-	args := append(extraArgs, "./...")
+	stdout, stderr, err := runConstableStreams(t, binary, moduleDir, extraEnv, extraArgs...)
+	return stdout + stderr, err
+}
+
+// runConstableStreams runs the binary and returns stdout and stderr apart, so a
+// test can tell a result from a notice.
+func runConstableStreams(t *testing.T, binary string, moduleDir string, extraEnv []string, extraArgs ...string) (stdout, stderr string, err error) {
+	t.Helper()
+
+	args := append(append([]string{}, extraArgs...), "./...")
 	command := exec.Command(binary, args...)
 	command.Dir = moduleDir
 	command.Env = append(gittest.WithEnviron(), extraEnv...)
-	var output bytes.Buffer
-	command.Stdout = &output
-	command.Stderr = &output
-	err := command.Run()
+	var stdoutBuffer, stderrBuffer bytes.Buffer
+	command.Stdout = &stdoutBuffer
+	command.Stderr = &stderrBuffer
+	err = command.Run()
 
-	return output.String(), err
+	return stdoutBuffer.String(), stderrBuffer.String(), err
+}
+
+// metricsWriteFailurePath returns a metrics path that no user can write,
+// including root, because a regular file stands where a directory must be.
+func metricsWriteFailurePath(t *testing.T) string {
+	t.Helper()
+
+	blocker := filepath.Join(t.TempDir(), "blocker")
+	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
+	return filepath.Join(blocker, "events.jsonl")
+}
+
+func TestCLIMetricsWriteFailureIsWarning(t *testing.T) {
+	binary := buildBinary(t)
+	metricsFile := metricsWriteFailurePath(t)
+	env := []string{
+		metrics.EnvPath + "=" + metricsFile,
+		metrics.EnvDisable + "=",
+	}
+
+	t.Run("clean run succeeds", func(t *testing.T) {
+		moduleDir := writeModule(t, module{
+			GoMod: []string{"module example.com/clean", "", "go 1.26"},
+			Files: map[string][]string{"a.go": {"package clean", "", "func F() {}"}},
+		})
+
+		stdout, stderr, err := runConstableStreams(t, binary, moduleDir, env)
+
+		require.NoError(t, err, stderr)
+		assert.Empty(t, stdout, "the warning must not reach stdout")
+		assert.Contains(t, stderr, "warning: analysis metrics not recorded")
+		assert.Len(t, strings.Split(strings.TrimSpace(stderr), "\n"), 1, "the warning must stay one line")
+		assert.NotRegexp(t, `(?m)^\S+:\d+:\d+: `, stderr,
+			"the warning must not look like a lint diagnostic")
+	})
+
+	t.Run("failing run keeps its exit code", func(t *testing.T) {
+		moduleDir := writeModule(t, module{
+			GoMod: []string{"module example.com/failing", "", "go 1.26"},
+			Files: map[string][]string{"a.go": {
+				"package failing",
+				"",
+				"//constable:nonmutating",
+				"func F(p *int) {",
+				"\t*p = 1",
+				"}",
+			}},
+		})
+
+		_, stderr, err := runConstableStreams(t, binary, moduleDir, env)
+
+		var exitErr *exec.ExitError
+		require.ErrorAs(t, err, &exitErr)
+		assert.Equal(t, 3, exitErr.ExitCode(), "diagnostics exit code, not a metrics failure")
+		assert.Contains(t, stderr, "//constable:nonmutating function mutates pointer parameter p")
+		assert.Contains(t, stderr, "warning: analysis metrics not recorded")
+	})
 }
 
 func TestCLIMetricsDefaultPath(t *testing.T) {
