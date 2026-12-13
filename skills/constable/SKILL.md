@@ -178,6 +178,31 @@ Replace the `testing` call with the testify call, and add the import.
 `assert` does not stop the test, so it replaces `t.Error`, `t.Errorf`, and `t.Fail`. `require` stops the test, so it replaces `t.Fatal`, `t.Fatalf`, and `t.FailNow`.
 Prefer a specific assertion, such as `assert.Equal` or `require.NoError`, because it prints the values that differ.
 
+### testpackage
+
+```text
+foo_internal_test.go uses 'package foo_test' and should be renamed to foo_test.go
+foo_internal_test.go does not need internal access; rename to foo_test.go and use 'package foo_test'
+foo_test.go can be a blackbox test and should use 'package foo_test'
+whitebox tests should go in foo_internal_test.go and use 'package foo'; blackbox tests should go in foo_test.go and use 'package foo_test'
+```
+
+Internal test files (`*_internal_test.go` or `internal_test.go`) are only for tests that need internal access (unexported symbols, cross-file internal helpers, or `package main` symbols):
+
+- When the diagnostic names `*_test.go` and `package <pkg>_test`, prefer making the test blackbox.
+- For `*_test.go` in `package <pkg>` that uses internal symbols, either convert it to blackbox or rename it to `<name>_internal_test.go` (preserving any trailing `GOOS`/`GOARCH` filename suffix).
+- This applies to `package main` as well (`main_test.go` uses `package main_test`; `main_internal_test.go` uses `package main`).
+
+Run the fix to promote `*_test.go` files from `package <pkg>` to `package <pkg>_test` when blackbox testing is possible,
+
+```sh
+constable -fix -diff ./...   # read the change
+constable -fix ./...         # write the change
+```
+
+The fix updates the `package` declaration, adds the target package import when needed, and qualifies package-scope references.
+It never downgrades `*_internal_test.go` files to whitebox, and skips `*_test.go` files that depend on unexported symbols, cross-file test helpers, `package main` symbols, or when rewriting would introduce a declaration collision, shadowing, or edit a commented import block.
+
 ### complexity
 
 ```text

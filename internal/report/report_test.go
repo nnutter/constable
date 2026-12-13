@@ -20,4 +20,8 @@ func TestMessages(t *testing.T) {
 	assert.Equal(t, "use testify/require instead of testing.Fatal", report.UseTestifyInstead("Fatal", "require"))
 	assert.Equal(t, "cyclomatic complexity 12 exceeds limit 10 (function F)", report.ComplexityExceedsLimit("F", 12, 10))
 	assert.Equal(t, `use predicate function instead of "a" in compound conditional`, report.UsePredicateInstead("a"))
+	assert.Equal(t, "whitebox tests should go in foo_internal_test.go and use 'package foo'; blackbox tests should go in foo_test.go and use 'package foo_test'", report.TestPackageMismatch("foo_internal_test.go", "foo_test.go", "foo"))
+	assert.Equal(t, "foo_internal_test.go uses 'package foo_test' and should be renamed to foo_test.go", report.InternalTestFileShouldBeRenamed("foo_internal_test.go", "foo_test.go", "foo"))
+	assert.Equal(t, "foo_internal_test.go does not need internal access; rename to foo_test.go and use 'package foo_test'", report.InternalTestFileCanBeBlackbox("foo_internal_test.go", "foo_test.go", "foo"))
+	assert.Equal(t, "foo_test.go can be a blackbox test and should use 'package foo_test'", report.TestFileCanBeBlackbox("foo_test.go", "foo"))
 }

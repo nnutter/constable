@@ -1,0 +1,13 @@
+package fix_test // want "blackbox_test.go can be a blackbox test and should use 'package fix_test'"
+
+import (
+	"fix"
+	"testing"
+)
+
+func helper() int { return 1 }
+
+func TestBlackbox(t *testing.T) {
+	b := fix.Box{Value: fix.Answer() + fix.Count + fix.Limit + helper()}
+	_ = b.Value
+}

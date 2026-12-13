@@ -18,5 +18,6 @@ Follow these rules when writing or editing Go code in a repository checked by `c
 - **Nil safety (`nilaway`)**: Prevent nil dereferences by initializing values at declaration, checking for nil, or returning early.
 - **Sum types (`sumtype`)**: Handle every variant in type switches over `//sumtype:decl` interfaces.
 - **Tests (`testify`, `testifylint`)**: Use `testify/assert` instead of `t.Error*`/`t.Fail` and `testify/require` instead of `t.Fatal*`/`t.FailNow`, preferring specific assertions such as `assert.Equal(t, expected, actual)` and `require.NoError`.
+- **Test packages (`testpackage`)**: Put blackbox tests (`package <pkg>_test`) in `*_test.go` and whitebox tests (`package <pkg>`) in `*_internal_test.go` or `internal_test.go` (before any trailing `GOOS`/`GOARCH` suffix), including for `package main`.
 
-Run `constable ./...` after edits to confirm zero diagnostics (use `constable -fix ./...` to auto-fix `lean`, `methodical`, and `unmodified`).
+Run `constable ./...` after edits to confirm zero diagnostics (use `constable -fix ./...` to auto-fix `lean`, `methodical`, `testpackage`, and `unmodified`).

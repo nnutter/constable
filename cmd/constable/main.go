@@ -12,6 +12,7 @@ import (
 	"github.com/nnutter/constable/internal/analysis/sumtype"
 	"github.com/nnutter/constable/internal/analysis/testify"
 	"github.com/nnutter/constable/internal/analysis/testifylint"
+	"github.com/nnutter/constable/internal/analysis/testpackage"
 	"github.com/nnutter/constable/internal/analysis/unmodified"
 	"github.com/nnutter/constable/internal/driver"
 )
@@ -32,6 +33,7 @@ func main() {
 		methodical.Analyzer,
 		predicates.Analyzer,
 		testify.Analyzer,
+		testpackage.Analyzer,
 		complexity.Analyzer,
 		errcheck.Analyzer,
 		sumtype.Analyzer,
