@@ -2,4 +2,4 @@ package main
 
 import "testing"
 
-func TestMainInternal(t *testing.T) {}
+func TestMainInternal(t *testing.T) { helper() }

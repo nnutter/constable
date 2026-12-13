@@ -1,4 +1,4 @@
-package bareinternal_test // want "whitebox tests should go in internal_test.go and use 'package bareinternal'; blackbox tests should go in bareinternal_test.go and use 'package bareinternal_test'"
+package bareinternal_test // want "internal_test.go uses 'package bareinternal_test' and should be renamed to bareinternal_test.go"
 
 import "testing"
 

@@ -1,4 +1,4 @@
-package main_test // want "whitebox tests should go in bad_internal_test.go and use 'package main'; blackbox tests should go in bad_test.go and use 'package main_test'"
+package main_test // want "bad_internal_test.go uses 'package main_test' and should be renamed to bad_test.go"
 
 import "testing"
 

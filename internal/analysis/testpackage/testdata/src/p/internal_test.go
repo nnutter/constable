@@ -2,4 +2,4 @@ package p
 
 import "testing"
 
-func TestBareInternal(t *testing.T) {}
+func TestBareInternal(t *testing.T) { secret() }

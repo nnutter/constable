@@ -100,3 +100,15 @@ func TestPackageMismatch(whiteboxFile, blackboxFile, basePkg string) string {
 		whiteboxFile, basePkg, blackboxFile, basePkg,
 	)
 }
+
+func InternalTestFileShouldBeRenamed(currentFile, blackboxFile, basePkg string) string {
+	return fmt.Sprintf("%s uses 'package %s_test' and should be renamed to %s", currentFile, basePkg, blackboxFile)
+}
+
+func InternalTestFileCanBeBlackbox(currentFile, blackboxFile, basePkg string) string {
+	return fmt.Sprintf("%s does not need internal access; rename to %s and use 'package %s_test'", currentFile, blackboxFile, basePkg)
+}
+
+func TestFileCanBeBlackbox(currentFile, basePkg string) string {
+	return fmt.Sprintf("%s can be a blackbox test and should use 'package %s_test'", currentFile, basePkg)
+}

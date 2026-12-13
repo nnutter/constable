@@ -5,6 +5,7 @@ package testpackage
 import (
 	"cmp"
 	"go/ast"
+	"go/token"
 	"path/filepath"
 	"strings"
 
@@ -105,7 +106,8 @@ func checkFile(pass *analysis.Pass, file *ast.File) {
 	if tf == nil {
 		return
 	}
-	parsed, ok := parseTestFile(filepath.Base(tf.Name()))
+	base := filepath.Base(tf.Name())
+	parsed, ok := parseTestFile(base)
 	if !ok {
 		return
 	}
@@ -113,7 +115,43 @@ func checkFile(pass *analysis.Pass, file *ast.File) {
 	if basePkg == "" {
 		return
 	}
-	if parsed.internal == !isExternal {
+	reportTestFile(pass, file, tf, base, parsed, basePkg, isExternal)
+}
+
+func reportTestFile(pass *analysis.Pass, file *ast.File, tf *token.File, base string, parsed testFileName, basePkg string, isExternal bool) {
+	if isExternal {
+		if !parsed.internal {
+			return
+		}
+		pass.Report(analysis.Diagnostic{
+			Pos:     file.Name.Pos(),
+			End:     file.Name.End(),
+			Message: report.InternalTestFileShouldBeRenamed(base, parsed.blackboxFile(basePkg), basePkg),
+		})
+		return
+	}
+	blackboxPossible := canBeBlackbox(pass, file, tf, basePkg)
+	if parsed.internal {
+		if !blackboxPossible {
+			return
+		}
+		pass.Report(analysis.Diagnostic{
+			Pos:     file.Name.Pos(),
+			End:     file.Name.End(),
+			Message: report.InternalTestFileCanBeBlackbox(base, parsed.blackboxFile(basePkg), basePkg),
+		})
+		return
+	}
+	if blackboxPossible {
+		diag := analysis.Diagnostic{
+			Pos:     file.Name.Pos(),
+			End:     file.Name.End(),
+			Message: report.TestFileCanBeBlackbox(base, basePkg),
+		}
+		if fix := blackboxFix(pass, file, tf, basePkg); fix != nil {
+			diag.SuggestedFixes = []analysis.SuggestedFix{*fix}
+		}
+		pass.Report(diag)
 		return
 	}
 	pass.Report(analysis.Diagnostic{

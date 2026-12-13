@@ -779,12 +779,24 @@ func TestCLITestPackage(t *testing.T) {
 		Files: map[string][]string{
 			"a.go": {
 				"package lib",
+				"",
+				"func secret() {}",
 			},
 			"a_test.go": {
 				"package lib",
 			},
 			"a_internal_test.go": {
 				"package lib_test",
+			},
+			"unnecessary_internal_test.go": {
+				"package lib",
+			},
+			"unexported_test.go": {
+				"package lib",
+				"",
+				"import \"testing\"",
+				"",
+				"func TestSecret(t *testing.T) { secret() }",
 			},
 			"cmd/app/main.go": {
 				"package main",
@@ -800,8 +812,11 @@ func TestCLITestPackage(t *testing.T) {
 	output, err := runConstable(t, binary, moduleDir, "-testpackage")
 
 	require.Error(t, err)
-	assert.Contains(t, output, "whitebox tests should go in a_internal_test.go and use 'package lib'; blackbox tests should go in a_test.go and use 'package lib_test'")
-	assert.Contains(t, output, "whitebox tests should go in main_internal_test.go and use 'package main'; blackbox tests should go in main_test.go and use 'package main_test'")
+	assert.Contains(t, output, "a_test.go can be a blackbox test and should use 'package lib_test'")
+	assert.Contains(t, output, "a_internal_test.go uses 'package lib_test' and should be renamed to a_test.go")
+	assert.Contains(t, output, "unnecessary_internal_test.go does not need internal access; rename to unnecessary_test.go and use 'package lib_test'")
+	assert.Contains(t, output, "whitebox tests should go in unexported_internal_test.go and use 'package lib'; blackbox tests should go in unexported_test.go and use 'package lib_test'")
+	assert.Contains(t, output, "main_test.go can be a blackbox test and should use 'package main_test'")
 }
 
 func TestCLITestPackagePass(t *testing.T) {
@@ -815,18 +830,26 @@ func TestCLITestPackagePass(t *testing.T) {
 		Files: map[string][]string{
 			"a.go": {
 				"package lib",
+				"",
+				"func secret() {}",
 			},
 			"a_test.go": {
 				"package lib_test",
 			},
 			"a_internal_test.go": {
 				"package lib",
+				"",
+				"func init() { secret() }",
 			},
 			"internal_test.go": {
 				"package lib",
+				"",
+				"func init() { secret() }",
 			},
 			"cmd/app/main.go": {
 				"package main",
+				"",
+				"func helper() {}",
 				"",
 				"func main() {}",
 			},
@@ -835,6 +858,8 @@ func TestCLITestPackagePass(t *testing.T) {
 			},
 			"cmd/app/main_internal_test.go": {
 				"package main",
+				"",
+				"func init() { helper() }",
 			},
 		},
 	})
@@ -843,4 +868,88 @@ func TestCLITestPackagePass(t *testing.T) {
 
 	require.NoError(t, err, output)
 	assert.Empty(t, output)
+}
+
+func TestCLITestPackageFix(t *testing.T) {
+	binary := buildBinary(t)
+	moduleDir := writeModule(t, module{
+		GoMod: []string{
+			"module example.com/testpkgfix",
+			"",
+			"go 1.26",
+		},
+		Files: map[string][]string{
+			"lib.go": {
+				"package lib",
+				"",
+				"func Answer() int { return 42 }",
+				"",
+				"func secret() int { return 7 }",
+			},
+			"a_test.go": {
+				"package lib",
+				"",
+				"import \"testing\"",
+				"",
+				"func TestA(t *testing.T) {",
+				"\tif Answer() != 42 {",
+				"\t\tt.Fatal()",
+				"\t}",
+				"}",
+			},
+			"b_internal_test.go": {
+				"package lib_test",
+				"",
+				"import (",
+				"\t\"testing\"",
+				"",
+				"\t\"example.com/testpkgfix\"",
+				")",
+				"",
+				"func TestB(t *testing.T) {",
+				"\tif lib.Answer() != 42 {",
+				"\t\tt.Fatal()",
+				"\t}",
+				"}",
+			},
+			"unexported_test.go": {
+				"package lib",
+				"",
+				"import \"testing\"",
+				"",
+				"func TestSecret(t *testing.T) {",
+				"\tif secret() != 7 {",
+				"\t\tt.Fatal()",
+				"\t}",
+				"}",
+			},
+		},
+	})
+
+	output, err := runConstable(t, binary, moduleDir, "-testpackage", "-fix")
+
+	var exitErr *exec.ExitError
+	require.ErrorAs(t, err, &exitErr)
+	assert.Equal(t, 3, exitErr.ExitCode())
+	assert.Contains(t, output, "b_internal_test.go uses 'package lib_test' and should be renamed to b_test.go")
+	assert.Contains(t, output, "whitebox tests should go in unexported_internal_test.go and use 'package lib'; blackbox tests should go in unexported_test.go and use 'package lib_test'")
+
+	aContent, err := os.ReadFile(filepath.Join(moduleDir, "a_test.go"))
+	require.NoError(t, err)
+	assert.Contains(t, string(aContent), "package lib_test")
+	assert.Contains(t, string(aContent), "\"example.com/testpkgfix\"")
+	assert.Contains(t, string(aContent), "lib.Answer()")
+
+	bContent, err := os.ReadFile(filepath.Join(moduleDir, "b_internal_test.go"))
+	require.NoError(t, err)
+	assert.Contains(t, string(bContent), "package lib_test")
+
+	unexportedContent, err := os.ReadFile(filepath.Join(moduleDir, "unexported_test.go"))
+	require.NoError(t, err)
+	assert.Contains(t, string(unexportedContent), "package lib\n")
+
+	testCmd := exec.Command("go", "test", "./...")
+	testCmd.Dir = moduleDir
+	testOut, testErr := testCmd.CombinedOutput()
+	require.NoError(t, testErr, string(testOut))
 }
