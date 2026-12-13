@@ -240,7 +240,14 @@ The driver registers the flags of a required analyzer, so that flag reaches the 
 constable appends one JSON line per run to `$XDG_STATE_HOME/analysis-metrics/events.jsonl` (falling back to `~/.local/state/analysis-metrics/events.jsonl`).
 Each record captures the run mode, exit code, load and analysis durations, package count, fix passes, files fixed, and per-analyzer counts (`duration_ms`, `diagnostics`, `suggested_fixes`, `fixed`, `errors`).
 
-Write failures log a warning to stderr and never change constable's exit code or stdout.
+When the metrics file cannot be written, constable prints one labeled warning and continues, for example:
+
+```text
+constable: warning: analysis metrics not recorded: mkdir /home/user/.local/state/analysis-metrics: read-only file system
+```
+
+The warning never goes to stdout, never changes the exit code, and never uses the `file:line:col:` shape of a lint diagnostic.
+Hook runners and agents read that shape as a failing check, so the warning would look like a constable failure.
 
 - Pass `-no-metrics` or set `ANALYSIS_METRICS_DISABLE=1` to disable metrics recording.
 - Set `ANALYSIS_METRICS_PATH` to override the output file path.

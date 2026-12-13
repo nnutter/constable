@@ -76,7 +76,10 @@ Include an entry for every enabled top-level analyzer, even when all counts are 
 - Create parent directories with mode `0750` if they do not exist.
 - Open the target file with `O_CREATE | O_WRONLY | O_APPEND` (mode `0600`) and write the serialized JSON line plus `\n` in a single `write` call so concurrent tool runs do not interleave on local POSIX filesystems.
 - Recording metrics is strictly best-effort: never change the tool's exit code or write to `stdout` (which may carry structured output such as `-json`).
-  Log write failures as a warning to `stderr`.
+- When a write fails, print one line on `stderr` that names itself a warning, for example `constable: warning: analysis metrics not recorded: <cause>`.
+  The cause is the operating system error, which already names the operation, the path, and the reason.
+  Do not repeat the path.
+  Do not use the `file:line:col:` shape of a lint diagnostic: hook runners and agents read that shape as a failing check and report the whole step as an error even when the tool succeeded.
 
 ## Test Isolation
 

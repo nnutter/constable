@@ -61,7 +61,7 @@ func (r *runRecorder) finish(exitCode int) {
 		Analyzers:         stats,
 	}
 	if err := metrics.Append(r.opts.MetricsPath, event); err != nil {
-		log.Printf("write metrics: %v", err)
+		log.Printf("warning: analysis metrics not recorded: %v", err)
 	}
 }
 
