@@ -178,6 +178,19 @@ Replace the `testing` call with the testify call, and add the import.
 `assert` does not stop the test, so it replaces `t.Error`, `t.Errorf`, and `t.Fail`. `require` stops the test, so it replaces `t.Fatal`, `t.Fatalf`, and `t.FailNow`.
 Prefer a specific assertion, such as `assert.Equal` or `require.NoError`, because it prints the values that differ.
 
+### testpackage
+
+```text
+whitebox tests should go in foo_internal_test.go and use 'package foo'; blackbox tests should go in foo_test.go and use 'package foo_test'
+```
+
+Decide whether the tests belong in the blackbox or whitebox suite:
+
+- For blackbox tests, use `package <pkg>_test` and place them in `<name>_test.go` (preserving any trailing `GOOS`/`GOARCH` filename suffix).
+- For whitebox tests, use `package <pkg>` and place them in `<name>_internal_test.go` or `internal_test.go` (before any trailing `GOOS`/`GOARCH` filename suffix).
+
+This applies to `package main` as well (`main_test.go` uses `package main_test`; `main_internal_test.go` uses `package main`).
+
 ### complexity
 
 ```text

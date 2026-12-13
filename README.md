@@ -156,6 +156,15 @@ Exported package-level variables are not reported, because another package may a
 A variable that must stay `var` can be suppressed with a `//nolint:unmodified` comment on its declaration, or above the declaration block to suppress every variable in it.
 A bare `//nolint` does not suppress this analyzer; the comment must name `unmodified`.
 
+## Testpackage
+
+The testpackage analyzer checks that test file names match their package declarations, separating blackbox tests from whitebox tests:
+
+- `*_test.go` files must declare an external `package <pkg>_test` (blackbox tests).
+- `*_internal_test.go` files and `internal_test.go` must declare `package <pkg>` (whitebox tests).
+
+Go's trailing `GOOS` and `GOARCH` filename suffixes (such as `foo_linux_test.go` or `foo_internal_linux_amd64_test.go`) are preserved when matching the suffix, and the convention applies to `package main` as well (`main_test.go` uses `package main_test`; `main_internal_test.go` uses `package main`).
+
 ## Fixes
 
 `-fix` applies the fixes that the analyzers suggest, and `-fix -diff` prints the change instead of writing it.
