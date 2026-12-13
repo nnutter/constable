@@ -767,3 +767,80 @@ func TestCLIMetricsOptOut(t *testing.T) {
 		assert.ErrorIs(t, statErr, os.ErrNotExist)
 	})
 }
+
+func TestCLITestPackage(t *testing.T) {
+	binary := buildBinary(t)
+	moduleDir := writeModule(t, module{
+		GoMod: []string{
+			"module example.com/testpkg",
+			"",
+			"go 1.26",
+		},
+		Files: map[string][]string{
+			"a.go": {
+				"package lib",
+			},
+			"a_test.go": {
+				"package lib",
+			},
+			"a_internal_test.go": {
+				"package lib_test",
+			},
+			"cmd/app/main.go": {
+				"package main",
+				"",
+				"func main() {}",
+			},
+			"cmd/app/main_test.go": {
+				"package main",
+			},
+		},
+	})
+
+	output, err := runConstable(t, binary, moduleDir, "-testpackage")
+
+	require.Error(t, err)
+	assert.Contains(t, output, "whitebox tests should go in a_internal_test.go and use 'package lib'; blackbox tests should go in a_test.go and use 'package lib_test'")
+	assert.Contains(t, output, "whitebox tests should go in main_internal_test.go and use 'package main'; blackbox tests should go in main_test.go and use 'package main_test'")
+}
+
+func TestCLITestPackagePass(t *testing.T) {
+	binary := buildBinary(t)
+	moduleDir := writeModule(t, module{
+		GoMod: []string{
+			"module example.com/testpkgpass",
+			"",
+			"go 1.26",
+		},
+		Files: map[string][]string{
+			"a.go": {
+				"package lib",
+			},
+			"a_test.go": {
+				"package lib_test",
+			},
+			"a_internal_test.go": {
+				"package lib",
+			},
+			"internal_test.go": {
+				"package lib",
+			},
+			"cmd/app/main.go": {
+				"package main",
+				"",
+				"func main() {}",
+			},
+			"cmd/app/main_test.go": {
+				"package main_test",
+			},
+			"cmd/app/main_internal_test.go": {
+				"package main",
+			},
+		},
+	})
+
+	output, err := runConstable(t, binary, moduleDir, "-testpackage")
+
+	require.NoError(t, err, output)
+	assert.Empty(t, output)
+}

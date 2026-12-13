@@ -93,3 +93,10 @@ func UnusedConstant(name string) string {
 func UnmodifiedVariable(name string) string {
 	return fmt.Sprintf("variable %s is never modified and should be a constant", name)
 }
+
+func TestPackageMismatch(whiteboxFile, blackboxFile, basePkg string) string {
+	return fmt.Sprintf(
+		"whitebox tests should go in %s and use 'package %s'; blackbox tests should go in %s and use 'package %s_test'",
+		whiteboxFile, basePkg, blackboxFile, basePkg,
+	)
+}
