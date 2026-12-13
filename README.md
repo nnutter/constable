@@ -161,7 +161,8 @@ A bare `//nolint` does not suppress this analyzer; the comment must name `unmodi
 The testpackage analyzer checks that test file names match their package declarations, separating blackbox tests from whitebox tests:
 
 - `*_test.go` files must declare an external `package <pkg>_test` (blackbox tests).
-- `*_internal_test.go` files and `internal_test.go` must declare `package <pkg>` (whitebox tests).
+- `*_internal_test.go` files and `internal_test.go` are only for whitebox tests that need internal access (unexported symbols, cross-file internal helpers, or `package main` symbols), and must declare `package <pkg>`.
+  An internal-named test file that can be a blackbox test (or already uses `package <pkg>_test`) is reported to be renamed to `*_test.go` and use `package <pkg>_test`.
 
 Go's trailing `GOOS` and `GOARCH` filename suffixes (such as `foo_linux_test.go` or `foo_internal_linux_amd64_test.go`) are preserved when matching the suffix, and the convention applies to `package main` as well (`main_test.go` uses `package main_test`; `main_internal_test.go` uses `package main`).
 
@@ -174,11 +175,13 @@ constable -fix ./...
 constable -fix -diff ./...
 ```
 
-The methodical, lean, and unmodified analyzers suggest fixes.
+The methodical, lean, unmodified, and testpackage analyzers suggest fixes.
 Methodical places every method of a reported type directly after the type declaration, in order, and a method that lives in another file moves into the file that declares its type.
 Lean deletes unused unexported declarations and removes imports that only the deleted declaration used.
 Unmodified replaces `var` with `const` for a reported variable.
 A grouped `var` declaration only receives that fix when every variable in the declaration can become a constant; otherwise the variables are still reported, but without a suggested fix.
+Testpackage promotes `*_test.go` files from `package <pkg>` to `package <pkg>_test` when blackbox testing is possible, adding the package import and qualifying package-scope references.
+It skips the fix when the file uses unexported or internal symbols, references `package main` symbols, or hits collisions, shadowing, or commented import blocks, and it never downgrades `*_internal_test.go` files from `package <pkg>_test` to `package <pkg>`.
 
 A move fixes the import blocks of both files:
 
