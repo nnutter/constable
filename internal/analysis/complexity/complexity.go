@@ -41,6 +41,7 @@ func isLogicalOr(op token.Token) bool {
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	suppressed := suppressedFuncs(pass)
 	for _, file := range pass.Files {
 		if generated.Skipped(file) {
 			continue
@@ -49,6 +50,9 @@ func run(pass *analysis.Pass) (any, error) {
 		for _, decl := range file.Decls {
 			funcDecl, ok := decl.(*ast.FuncDecl)
 			if !isFuncDecl(ok) || isNilBody(funcDecl.Body) {
+				continue
+			}
+			if suppressed[funcDecl] {
 				continue
 			}
 
