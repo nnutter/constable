@@ -29,6 +29,33 @@ Set `-include-generated` to report in them anyway,
 constable -include-generated ./...
 ```
 
+## Diagnostic codes
+
+Every diagnostic carries a code that names the analyzer and the kind of repair.
+The text output appends the code to the message, and the JSON output adds a `code` field,
+
+```text
+main.go:12:2: unused unexported function helper is never used [lean/unused-declaration]
+```
+
+Ask for the repair of a code with `constable explain`,
+
+```sh
+constable explain lean/unused-declaration
+constable explain lean pure/calls-clock   # several codes
+constable explain pure                    # every code of one analyzer
+constable explain list                    # every code with a one-line summary
+```
+
+A code has the form `<analyzer>/<code>`, and the code names the repair, so `pure/calls-clock` and `pure/calls-output` need different changes.
+The guidance for a code states what the analyzer checks, the message that it prints, the repair steps, and the cases that a fix skips.
+A bare analyzer name prints every code of that analyzer, and a repeated code prints once.
+An unknown code prints an error with no guidance and exits `1`.
+`constable help explain` describes the command.
+
+The guidance is embedded in the binary, so it needs no network access and no checkout of the repository.
+The fragments live in `skills/constable/diagnostics`, and the test in `skills/constable/analyzers_test.go` fails when a code and the analyzers disagree.
+
 ## Pure
 
 The pure analyzer checks functions annotated with `//constable:pure`.
@@ -213,6 +240,7 @@ constable runs four analyzers from other modules: `errcheck`, `sumtype`, `testif
 Each keeps its upstream name, so its flags keep the upstream prefix, such as `-errcheck.blank`, `-sumtype.include-shared-interfaces`, and `-testifylint.disable-all`.
 Run `constable -flags` for the complete list.
 Each embedded analyzer skips files that carry the generated-code comment, the same as the constable analyzers.
+Each embedded analyzer reports one code, so `constable explain errcheck`, `constable explain sumtype`, `constable explain testifylint`, and `constable explain nilaway` print the guidance for it.
 
 ### errcheck
 
