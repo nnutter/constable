@@ -190,8 +190,12 @@ func Main(version string, hooks Hooks, analyzers ...*analysis.Analyzer) {
 
 	args := flag.Args()
 	if len(args) == 0 {
-		fmt.Fprintf(os.Stderr, "%[1]s is a tool for static analysis of Go programs.\n\nUsage: %[1]s [-flag] [package]\n\nRun '%[1]s help' for more detail,\n or '%[1]s help name' for details and flags of a specific analyzer.\n", progname)
+		fmt.Fprintf(os.Stderr, "%[1]s is a tool for static analysis of Go programs.\n\nUsage: %[1]s [-flag] [package]\n\nRun '%[1]s help' for more detail,\n or '%[1]s help name' for details and flags of a specific analyzer,\n or '%[1]s explain list' for the diagnostic codes.\n", progname)
 		os.Exit(1)
+	}
+
+	if args[0] == "explain" {
+		os.Exit(writeExplain(progname, args[1:]))
 	}
 
 	if args[0] == "help" {
@@ -455,7 +459,11 @@ func writeHelp(progname string, analyzers []*analysis.Analyzer, args []string) {
 			paras := strings.Split(a.Doc, "\n\n")
 			_, _ = fmt.Fprintf(os.Stdout, "%s: %s\n\n", a.Name, paras[0])
 		}
-		_, _ = fmt.Fprintf(os.Stdout, "Run '%s help name' for details and flags of a specific analyzer.\n", progname)
+		_, _ = fmt.Fprintf(os.Stdout, "Run '%s help name' for details and flags of a specific analyzer.\nRun '%s explain list' for the diagnostic codes and their repairs.\n", progname, progname)
+		return
+	}
+	if args[0] == "explain" {
+		writeExplainHelp(progname)
 		return
 	}
 	for _, a := range analyzers {
@@ -467,6 +475,66 @@ func writeHelp(progname string, analyzers []*analysis.Analyzer, args []string) {
 	}
 	fmt.Fprintf(os.Stderr, "unknown analyzer %q\n", args[0])
 	os.Exit(1)
+}
+
+// writeExplain prints the guidance for the requested codes and returns the
+// exit code. It reads the registry that the binary embeds, so a code and its
+// guidance come from the same place as the diagnostics.
+//
+// It prints nothing on stdout when a name is unknown, so a caller never reads
+// a partial answer.
+func writeExplain(progname string, names []string) int {
+	if len(names) == 0 {
+		_, _ = fmt.Fprintf(os.Stderr, "usage: %[1]s explain <analyzer/code>...\n       %[1]s explain list\n", progname)
+		return 1
+	}
+	if hasSingleArg(names) {
+		if names[0] == "list" {
+			writeCodeList()
+			return 0
+		}
+	}
+
+	codes, err := skillcontent.Lookup(names)
+	if err != nil {
+		_, _ = fmt.Fprintf(os.Stderr, "%v\nRun '%s explain list' for every diagnostic code.\n", err, progname)
+		return 1
+	}
+
+	for i, code := range codes {
+		if i > 0 {
+			_, _ = fmt.Fprintln(os.Stdout)
+		}
+		_, _ = fmt.Fprintln(os.Stdout, code.Guide)
+	}
+	return 0
+}
+
+// writeCodeList prints every code with its one-line summary.
+func writeCodeList() {
+	for _, code := range skillcontent.List() {
+		_, _ = fmt.Fprintf(os.Stdout, "%s: %s\n", code.ID, code.Summary)
+	}
+}
+
+func writeExplainHelp(progname string) {
+	_, _ = fmt.Fprintf(os.Stdout, `explain: print the repair guidance for one or more diagnostic codes.
+
+Usage:
+
+	%[1]s explain <analyzer/code>...
+	%[1]s explain list
+
+Each diagnostic prints its code in square brackets after its message, as in
+
+	main.go:12:2: unused unexported function helper is never used [lean/unused-declaration]
+
+A code has the form <analyzer>/<code>. A bare analyzer name prints every code
+of that analyzer, and a repeated code prints once. An unknown code prints an
+error, prints nothing to stdout, and exits 1.
+
+Run '%[1]s explain list' for every code and its one-line summary.
+`, progname)
 }
 
 // writeAnalyzerFlags writes the flags of a and of the analyzers it requires,
