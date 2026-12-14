@@ -29,6 +29,7 @@ import (
 
 	"github.com/nnutter/constable/internal/generated"
 	"github.com/nnutter/constable/internal/metrics"
+	skillcontent "github.com/nnutter/constable/skills/constable"
 )
 
 // Options controls driver output.
@@ -189,8 +190,12 @@ func Main(version string, hooks Hooks, analyzers ...*analysis.Analyzer) {
 
 	args := flag.Args()
 	if len(args) == 0 {
-		fmt.Fprintf(os.Stderr, "%[1]s is a tool for static analysis of Go programs.\n\nUsage: %[1]s [-flag] [package]\n\nRun '%[1]s help' for more detail,\n or '%[1]s help name' for details and flags of a specific analyzer.\n", progname)
+		fmt.Fprintf(os.Stderr, "%[1]s is a tool for static analysis of Go programs.\n\nUsage: %[1]s [-flag] [package]\n\nRun '%[1]s help' for more detail,\n or '%[1]s help name' for details and flags of a specific analyzer,\n or '%[1]s explain list' for the diagnostic codes.\n", progname)
 		os.Exit(1)
+	}
+
+	if args[0] == "explain" {
+		os.Exit(writeExplain(progname, args[1:]))
 	}
 
 	if args[0] == "help" {
@@ -454,7 +459,11 @@ func writeHelp(progname string, analyzers []*analysis.Analyzer, args []string) {
 			paras := strings.Split(a.Doc, "\n\n")
 			_, _ = fmt.Fprintf(os.Stdout, "%s: %s\n\n", a.Name, paras[0])
 		}
-		_, _ = fmt.Fprintf(os.Stdout, "Run '%s help name' for details and flags of a specific analyzer.\n", progname)
+		_, _ = fmt.Fprintf(os.Stdout, "Run '%s help name' for details and flags of a specific analyzer.\nRun '%s explain list' for the diagnostic codes and their repairs.\n", progname, progname)
+		return
+	}
+	if args[0] == "explain" {
+		writeExplainHelp(progname)
 		return
 	}
 	for _, a := range analyzers {
@@ -466,6 +475,66 @@ func writeHelp(progname string, analyzers []*analysis.Analyzer, args []string) {
 	}
 	fmt.Fprintf(os.Stderr, "unknown analyzer %q\n", args[0])
 	os.Exit(1)
+}
+
+// writeExplain prints the guidance for the requested codes and returns the
+// exit code. It reads the registry that the binary embeds, so a code and its
+// guidance come from the same place as the diagnostics.
+//
+// It prints nothing on stdout when a name is unknown, so a caller never reads
+// a partial answer.
+func writeExplain(progname string, names []string) int {
+	if len(names) == 0 {
+		_, _ = fmt.Fprintf(os.Stderr, "usage: %[1]s explain <analyzer/code>...\n       %[1]s explain list\n", progname)
+		return 1
+	}
+	if hasSingleArg(names) {
+		if names[0] == "list" {
+			writeCodeList()
+			return 0
+		}
+	}
+
+	codes, err := skillcontent.Lookup(names)
+	if err != nil {
+		_, _ = fmt.Fprintf(os.Stderr, "%v\nRun '%s explain list' for every diagnostic code.\n", err, progname)
+		return 1
+	}
+
+	for i, code := range codes {
+		if i > 0 {
+			_, _ = fmt.Fprintln(os.Stdout)
+		}
+		_, _ = fmt.Fprintln(os.Stdout, code.Guide)
+	}
+	return 0
+}
+
+// writeCodeList prints every code with its one-line summary.
+func writeCodeList() {
+	for _, code := range skillcontent.List() {
+		_, _ = fmt.Fprintf(os.Stdout, "%s: %s\n", code.ID, code.Summary)
+	}
+}
+
+func writeExplainHelp(progname string) {
+	_, _ = fmt.Fprintf(os.Stdout, `explain: print the repair guidance for one or more diagnostic codes.
+
+Usage:
+
+	%[1]s explain <analyzer/code>...
+	%[1]s explain list
+
+Each diagnostic prints its code in square brackets after its message, as in
+
+	main.go:12:2: unused unexported function helper is never used [lean/unused-declaration]
+
+A code has the form <analyzer>/<code>. A bare analyzer name prints every code
+of that analyzer, and a repeated code prints once. An unknown code prints an
+error, prints nothing to stdout, and exits 1.
+
+Run '%[1]s explain list' for every code and its one-line summary.
+`, progname)
 }
 
 // writeAnalyzerFlags writes the flags of a and of the analyzers it requires,
@@ -866,14 +935,14 @@ func printText(w *os.File, graph *checker.Graph, cwd string, contextLines int, o
 				}
 				seen[k] = true
 
-				printDiagnostic(w, act.Package.Fset, cwd, contextLines, diag, overlay)
+				printDiagnostic(w, act.Package.Fset, cwd, contextLines, act.Analyzer.Name, diag, overlay)
 			}
 		}
 	}
 	return nil
 }
 
-func printDiagnostic(w *os.File, fset *token.FileSet, cwd string, contextLines int, diag analysis.Diagnostic, overlay map[string][]byte) {
+func printDiagnostic(w *os.File, fset *token.FileSet, cwd string, contextLines int, analyzer string, diag analysis.Diagnostic, overlay map[string][]byte) {
 	printOne := func(pos, end token.Pos, message string) {
 		abs := fset.Position(pos)
 		rel := abs
@@ -898,10 +967,16 @@ func printDiagnostic(w *os.File, fset *token.FileSet, cwd string, contextLines i
 		}
 	}
 
-	printOne(diag.Pos, diag.End, diag.Message)
+	printOne(diag.Pos, diag.End, withCode(diag.Message, analyzer, diag.Category))
 	for _, rel := range diag.Related {
 		printOne(rel.Pos, rel.End, "\t"+rel.Message)
 	}
+}
+
+// withCode appends the code of a diagnostic to its message, so a reader can
+// ask "constable explain" for the repair. The position prefix stays untouched.
+func withCode(message, analyzer, category string) string {
+	return message + " [" + skillcontent.Compose(analyzer, category) + "]"
 }
 
 type jsonTextEdit struct {
@@ -924,6 +999,7 @@ type jsonRelated struct {
 
 type jsonDiagnostic struct {
 	Category       string             `json:"category,omitempty"`
+	Code           string             `json:"code,omitempty"`
 	Posn           string             `json:"posn"`
 	End            string             `json:"end"`
 	Message        string             `json:"message"`
@@ -931,7 +1007,7 @@ type jsonDiagnostic struct {
 	Related        []jsonRelated      `json:"related,omitempty"`
 }
 
-func encodeDiagnostic(diag analysis.Diagnostic, fset *token.FileSet, cwd string) jsonDiagnostic {
+func encodeDiagnostic(diag analysis.Diagnostic, fset *token.FileSet, cwd, analyzer string) jsonDiagnostic {
 	var fixes []jsonSuggestedFix
 	for _, fix := range diag.SuggestedFixes {
 		var edits []jsonTextEdit
@@ -955,6 +1031,7 @@ func encodeDiagnostic(diag analysis.Diagnostic, fset *token.FileSet, cwd string)
 	}
 	return jsonDiagnostic{
 		Category:       diag.Category,
+		Code:           skillcontent.Compose(analyzer, diag.Category),
 		Posn:           RelativePosition(cwd, fset, diag.Pos).String(),
 		End:            RelativePosition(cwd, fset, cmp.Or(diag.End, diag.Pos)).String(),
 		Message:        diag.Message,
@@ -972,7 +1049,7 @@ func printJSON(w *os.File, graph *checker.Graph, cwd string) error {
 		} else if isRoot(act) && hasDiagnostics(act.Diagnostics) {
 			diagnostics := make([]jsonDiagnostic, 0, len(act.Diagnostics))
 			for _, diag := range act.Diagnostics {
-				diagnostics = append(diagnostics, encodeDiagnostic(diag, act.Package.Fset, cwd))
+				diagnostics = append(diagnostics, encodeDiagnostic(diag, act.Package.Fset, cwd, act.Analyzer.Name))
 			}
 			value = diagnostics
 		}

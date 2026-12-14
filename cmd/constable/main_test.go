@@ -107,6 +107,120 @@ func TestCLINonmutatingFail(t *testing.T) {
 	assert.True(t, strings.HasPrefix(strings.TrimSpace(lines[0]), "a.go:5:2:"), "expected relative path, got: %s", lines[0])
 }
 
+func TestCLIDiagnosticCode(t *testing.T) {
+	binary := buildBinary(t)
+	moduleDir := writeModule(t, module{
+		GoMod: []string{"module example.com/code", "", "go 1.26"},
+		Files: map[string][]string{"a.go": {
+			"package code",
+			"",
+			"//constable:nonmutating",
+			"func F(p *int) {",
+			"\t*p = 1",
+			"}",
+		}},
+	})
+
+	stdout, stderr, err := runConstableStreams(t, binary, moduleDir, []string{metrics.EnvDisable + "=1"})
+
+	require.Error(t, err, stderr)
+	assert.Empty(t, stdout)
+	assert.Contains(t, stderr, "//constable:nonmutating function mutates pointer parameter p [nonmutating/mutates-caller-state]")
+}
+
+func TestCLIDiagnosticCodeOfAnEmbeddedAnalyzer(t *testing.T) {
+	binary := buildBinary(t)
+	moduleDir := writeModule(t, module{
+		GoMod: []string{"module example.com/code", "", "go 1.26"},
+		Files: map[string][]string{"a.go": {
+			"package code",
+			"",
+			"import \"os\"",
+			"",
+			"func F() {",
+			"\tos.Remove(\"x\")",
+			"}",
+		}},
+	})
+
+	_, stderr, err := runConstableStreams(t, binary, moduleDir, []string{metrics.EnvDisable + "=1"})
+
+	require.Error(t, err, stderr)
+	assert.Contains(t, stderr, "unchecked error [errcheck/unchecked-error]")
+}
+
+func TestCLIPureCallCodes(t *testing.T) {
+	binary := buildBinary(t)
+	moduleDir := writeModule(t, module{
+		GoMod: []string{"module example.com/purecodes", "", "go 1.26"},
+		Files: map[string][]string{"a.go": {
+			"package purecodes",
+			"",
+			"import (",
+			"\t\"fmt\"",
+			"\t\"math/rand\"",
+			"\t\"os\"",
+			"\t\"time\"",
+			")",
+			"",
+			"//constable:pure",
+			"func Clock() {",
+			"\t_ = time.Now()",
+			"}",
+			"",
+			"//constable:pure",
+			"func Random() {",
+			"\t_ = rand.Intn(2)",
+			"}",
+			"",
+			"//constable:pure",
+			"func Env() {",
+			"\t_ = os.Getenv(\"X\")",
+			"}",
+			"",
+			"//constable:pure",
+			"func Output() {",
+			"\tfmt.Println(\"x\")",
+			"}",
+			"",
+			"//constable:pure",
+			"func Ambient() {",
+			"\t_ = os.Args",
+			"}",
+		}},
+	})
+
+	output, err := runConstable(t, binary, moduleDir)
+
+	require.Error(t, err)
+	assert.Contains(t, output, "//constable:pure function calls time.Now [pure/calls-clock]")
+	assert.Contains(t, output, "//constable:pure function calls rand.Intn [pure/calls-random]")
+	assert.Contains(t, output, "//constable:pure function calls os.Getenv [pure/calls-os]")
+	assert.Contains(t, output, "//constable:pure function calls fmt.Println [pure/calls-output]")
+	assert.Contains(t, output, "//constable:pure function reads os.Args [pure/reads-ambient-value]")
+}
+
+func TestCLIJSONDiagnosticCode(t *testing.T) {
+	binary := buildBinary(t)
+	moduleDir := writeModule(t, module{
+		GoMod: []string{"module example.com/code", "", "go 1.26"},
+		Files: map[string][]string{"a.go": {
+			"package code",
+			"",
+			"//constable:nonmutating",
+			"func F(p *int) {",
+			"\t*p = 1",
+			"}",
+		}},
+	})
+
+	stdout, stderr, err := runConstableStreams(t, binary, moduleDir, []string{metrics.EnvDisable + "=1"}, "-json")
+
+	require.NoError(t, err, stderr)
+	assert.Contains(t, stdout, `"code": "nonmutating/mutates-caller-state"`)
+	assert.Contains(t, stdout, `"category": "mutates-caller-state"`)
+}
+
 func TestCLIMethodicalFail(t *testing.T) {
 	binary := buildBinary(t)
 
@@ -544,6 +658,98 @@ func TestCLIIncludeGenerated(t *testing.T) {
 	require.Error(t, err, output)
 	assert.Contains(t, output, "unchecked error")
 	assert.Contains(t, output, "//constable:nonmutating function mutates pointer parameter p")
+}
+
+// runBinary runs the constable binary in an empty folder, so a command that
+// reads no Go package does not depend on a module.
+func runBinary(t *testing.T, binary string, args ...string) (stdout, stderr string, err error) {
+	t.Helper()
+
+	command := exec.Command(binary, args...)
+	command.Dir = t.TempDir()
+	command.Env = append(gittest.WithEnviron(), metrics.EnvDisable+"=1")
+	var stdoutBuffer, stderrBuffer bytes.Buffer
+	command.Stdout = &stdoutBuffer
+	command.Stderr = &stderrBuffer
+	err = command.Run()
+
+	return stdoutBuffer.String(), stderrBuffer.String(), err
+}
+
+func TestCLIExplain(t *testing.T) {
+	binary := buildBinary(t)
+
+	t.Run("one code", func(t *testing.T) {
+		stdout, stderr, err := runBinary(t, binary, "explain", "lean/unused-declaration")
+
+		require.NoError(t, err, stderr)
+		assert.Empty(t, stderr)
+		assert.Contains(t, stdout, "# lean/unused-declaration")
+		assert.Contains(t, stdout, "constable -fix")
+	})
+
+	t.Run("several codes in request order and once each", func(t *testing.T) {
+		stdout, stderr, err := runBinary(t, binary, "explain", "pure/calls-clock", "lean/unused-declaration", "pure/calls-clock")
+
+		require.NoError(t, err, stderr)
+		assert.Equal(t, 1, strings.Count(stdout, "# pure/calls-clock"))
+		assert.Equal(t, 1, strings.Count(stdout, "# lean/unused-declaration"))
+		assert.Less(t, strings.Index(stdout, "# pure/calls-clock"), strings.Index(stdout, "# lean/unused-declaration"))
+	})
+
+	t.Run("list", func(t *testing.T) {
+		stdout, stderr, err := runBinary(t, binary, "explain", "list")
+
+		require.NoError(t, err, stderr)
+		lines := strings.Split(strings.TrimSpace(stdout), "\n")
+		assert.Len(t, lines, 24)
+		assert.Contains(t, stdout, "nilaway/potential-nil-panic: ")
+		for _, line := range lines {
+			assert.Regexp(t, `^[a-z]+/[a-z-]+: \S`, line)
+		}
+	})
+
+	t.Run("analyzer name", func(t *testing.T) {
+		stdout, stderr, err := runBinary(t, binary, "explain", "testify")
+
+		require.NoError(t, err, stderr)
+		assert.Contains(t, stdout, "# testify/use-assert")
+		assert.Contains(t, stdout, "# testify/use-require")
+	})
+
+	t.Run("unknown code", func(t *testing.T) {
+		stdout, stderr, err := runBinary(t, binary, "explain", "lean/no-such-code")
+
+		var exitErr *exec.ExitError
+		require.ErrorAs(t, err, &exitErr)
+		assert.Equal(t, 1, exitErr.ExitCode())
+		assert.Empty(t, stdout)
+		assert.Contains(t, stderr, `unknown diagnostic code "lean/no-such-code"`)
+		assert.Contains(t, stderr, "explain list")
+	})
+
+	t.Run("known code with an unknown code", func(t *testing.T) {
+		stdout, _, err := runBinary(t, binary, "explain", "lean/unused-declaration", "lean/no-such-code")
+
+		require.Error(t, err)
+		assert.Empty(t, stdout, "an unknown code must not print a partial answer")
+	})
+
+	t.Run("no code", func(t *testing.T) {
+		stdout, stderr, err := runBinary(t, binary, "explain")
+
+		require.Error(t, err)
+		assert.Empty(t, stdout)
+		assert.Contains(t, stderr, "usage:")
+	})
+
+	t.Run("help explain", func(t *testing.T) {
+		stdout, stderr, err := runBinary(t, binary, "help", "explain")
+
+		require.NoError(t, err, stderr)
+		assert.Contains(t, stdout, "explain: print the repair guidance")
+		assert.Contains(t, stdout, "explain list")
+	})
 }
 
 func buildBinary(t *testing.T) string {

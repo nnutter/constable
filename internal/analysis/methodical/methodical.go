@@ -10,6 +10,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/nnutter/constable/internal/codes"
 	"github.com/nnutter/constable/internal/generated"
 	"github.com/nnutter/constable/internal/report"
 )
@@ -144,8 +145,9 @@ func checkSameFile(reporter *diagnosticReporter, typeFiles map[types.Object]stri
 	}
 
 	reporter.report(analysis.Diagnostic{
-		Pos:     m.decl.Name.Pos(),
-		Message: report.MethodShouldBeInSameFile(m.typeName, m.methodName),
+		Pos:      m.decl.Name.Pos(),
+		Category: codes.Name(codes.MethodicalMethodPlacement{}),
+		Message:  report.MethodShouldBeInSameFile(m.typeName, m.methodName),
 	}, m.typeObj)
 }
 
@@ -195,13 +197,15 @@ func checkGroupSorted(reporter *diagnosticReporter, group []methodInfo) {
 		if isGenericAfterRegular(generic, seenRegular) {
 			passName := maxRegular
 			reporter.report(analysis.Diagnostic{
-				Pos:     m.decl.Name.Pos(),
-				Message: report.MethodShouldBeSorted(m.typeName, m.methodName, passName),
+				Pos:      m.decl.Name.Pos(),
+				Category: codes.Name(codes.MethodicalMethodPlacement{}),
+				Message:  report.MethodShouldBeSorted(m.typeName, m.methodName, passName),
 			}, m.typeObj)
 		} else if isNonEmpty(max) && isBefore(m.methodName, max) {
 			reporter.report(analysis.Diagnostic{
-				Pos:     m.decl.Name.Pos(),
-				Message: report.MethodShouldBeSorted(m.typeName, m.methodName, max),
+				Pos:      m.decl.Name.Pos(),
+				Category: codes.Name(codes.MethodicalMethodPlacement{}),
+				Message:  report.MethodShouldBeSorted(m.typeName, m.methodName, max),
 			}, m.typeObj)
 		}
 		if generic {
@@ -264,8 +268,9 @@ func checkFileGrouped(reporter *diagnosticReporter, file *ast.File, typeFiles ma
 		state := states[typeObj]
 		if state != nil && isInterrupted(state) {
 			reporter.report(analysis.Diagnostic{
-				Pos:     funcDecl.Name.Pos(),
-				Message: report.MethodShouldBeGrouped(typeObj.Name(), methodName, state.lastName),
+				Pos:      funcDecl.Name.Pos(),
+				Category: codes.Name(codes.MethodicalMethodPlacement{}),
+				Message:  report.MethodShouldBeGrouped(typeObj.Name(), methodName, state.lastName),
 			}, typeObj)
 		}
 		if state == nil {

@@ -6,6 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/nnutter/constable/internal/codes"
 	"github.com/nnutter/constable/internal/generated"
 	"github.com/nnutter/constable/internal/report"
 )
@@ -41,6 +42,7 @@ func isLogicalOr(op token.Token) bool {
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	suppressed := suppressedFuncs(pass)
 	for _, file := range pass.Files {
 		if generated.Skipped(file) {
 			continue
@@ -51,12 +53,16 @@ func run(pass *analysis.Pass) (any, error) {
 			if !isFuncDecl(ok) || isNilBody(funcDecl.Body) {
 				continue
 			}
+			if suppressed[funcDecl] {
+				continue
+			}
 
 			complexity := measure(funcDecl.Body)
 			if complexity > limit {
 				pass.Report(analysis.Diagnostic{
-					Pos:     funcDecl.Name.Pos(),
-					Message: report.ComplexityExceedsLimit(funcDecl.Name.Name, complexity, limit),
+					Pos:      funcDecl.Name.Pos(),
+					Category: codes.Name(codes.ComplexityExceedsLimit{}),
+					Message:  report.ComplexityExceedsLimit(funcDecl.Name.Name, complexity, limit),
 				})
 			}
 		}

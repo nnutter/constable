@@ -7,6 +7,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/buildssa"
 
+	"github.com/nnutter/constable/internal/codes"
 	"github.com/nnutter/constable/internal/directive"
 	"github.com/nnutter/constable/internal/directive/enum"
 	"github.com/nnutter/constable/internal/generated"
@@ -246,8 +247,9 @@ func (state *functionState) reportDelete(call *ast.CallExpr) {
 	}
 
 	state.pass.Report(analysis.Diagnostic{
-		Pos:     call.Pos(),
-		Message: state.message(origin, true),
+		Pos:      call.Pos(),
+		Category: codes.Name(codes.NonmutatingMutatesCallerState{}),
+		Message:  state.message(origin, true),
 	})
 }
 
@@ -258,8 +260,9 @@ func (state *functionState) reportMutation(expr ast.Expr, isDelete bool) {
 	}
 
 	state.pass.Report(analysis.Diagnostic{
-		Pos:     expr.Pos(),
-		Message: state.message(origin, isDelete),
+		Pos:      expr.Pos(),
+		Category: codes.Name(codes.NonmutatingMutatesCallerState{}),
+		Message:  state.message(origin, isDelete),
 	})
 }
 
