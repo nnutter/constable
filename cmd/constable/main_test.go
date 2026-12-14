@@ -107,6 +107,120 @@ func TestCLINonmutatingFail(t *testing.T) {
 	assert.True(t, strings.HasPrefix(strings.TrimSpace(lines[0]), "a.go:5:2:"), "expected relative path, got: %s", lines[0])
 }
 
+func TestCLIDiagnosticCode(t *testing.T) {
+	binary := buildBinary(t)
+	moduleDir := writeModule(t, module{
+		GoMod: []string{"module example.com/code", "", "go 1.26"},
+		Files: map[string][]string{"a.go": {
+			"package code",
+			"",
+			"//constable:nonmutating",
+			"func F(p *int) {",
+			"\t*p = 1",
+			"}",
+		}},
+	})
+
+	stdout, stderr, err := runConstableStreams(t, binary, moduleDir, []string{metrics.EnvDisable + "=1"})
+
+	require.Error(t, err, stderr)
+	assert.Empty(t, stdout)
+	assert.Contains(t, stderr, "//constable:nonmutating function mutates pointer parameter p [nonmutating/mutates-caller-state]")
+}
+
+func TestCLIDiagnosticCodeOfAnEmbeddedAnalyzer(t *testing.T) {
+	binary := buildBinary(t)
+	moduleDir := writeModule(t, module{
+		GoMod: []string{"module example.com/code", "", "go 1.26"},
+		Files: map[string][]string{"a.go": {
+			"package code",
+			"",
+			"import \"os\"",
+			"",
+			"func F() {",
+			"\tos.Remove(\"x\")",
+			"}",
+		}},
+	})
+
+	_, stderr, err := runConstableStreams(t, binary, moduleDir, []string{metrics.EnvDisable + "=1"})
+
+	require.Error(t, err, stderr)
+	assert.Contains(t, stderr, "unchecked error [errcheck/unchecked-error]")
+}
+
+func TestCLIPureCallCodes(t *testing.T) {
+	binary := buildBinary(t)
+	moduleDir := writeModule(t, module{
+		GoMod: []string{"module example.com/purecodes", "", "go 1.26"},
+		Files: map[string][]string{"a.go": {
+			"package purecodes",
+			"",
+			"import (",
+			"\t\"fmt\"",
+			"\t\"math/rand\"",
+			"\t\"os\"",
+			"\t\"time\"",
+			")",
+			"",
+			"//constable:pure",
+			"func Clock() {",
+			"\t_ = time.Now()",
+			"}",
+			"",
+			"//constable:pure",
+			"func Random() {",
+			"\t_ = rand.Intn(2)",
+			"}",
+			"",
+			"//constable:pure",
+			"func Env() {",
+			"\t_ = os.Getenv(\"X\")",
+			"}",
+			"",
+			"//constable:pure",
+			"func Output() {",
+			"\tfmt.Println(\"x\")",
+			"}",
+			"",
+			"//constable:pure",
+			"func Ambient() {",
+			"\t_ = os.Args",
+			"}",
+		}},
+	})
+
+	output, err := runConstable(t, binary, moduleDir)
+
+	require.Error(t, err)
+	assert.Contains(t, output, "//constable:pure function calls time.Now [pure/calls-clock]")
+	assert.Contains(t, output, "//constable:pure function calls rand.Intn [pure/calls-random]")
+	assert.Contains(t, output, "//constable:pure function calls os.Getenv [pure/calls-os]")
+	assert.Contains(t, output, "//constable:pure function calls fmt.Println [pure/calls-output]")
+	assert.Contains(t, output, "//constable:pure function reads os.Args [pure/reads-ambient-value]")
+}
+
+func TestCLIJSONDiagnosticCode(t *testing.T) {
+	binary := buildBinary(t)
+	moduleDir := writeModule(t, module{
+		GoMod: []string{"module example.com/code", "", "go 1.26"},
+		Files: map[string][]string{"a.go": {
+			"package code",
+			"",
+			"//constable:nonmutating",
+			"func F(p *int) {",
+			"\t*p = 1",
+			"}",
+		}},
+	})
+
+	stdout, stderr, err := runConstableStreams(t, binary, moduleDir, []string{metrics.EnvDisable + "=1"}, "-json")
+
+	require.NoError(t, err, stderr)
+	assert.Contains(t, stdout, `"code": "nonmutating/mutates-caller-state"`)
+	assert.Contains(t, stdout, `"category": "mutates-caller-state"`)
+}
+
 func TestCLIMethodicalFail(t *testing.T) {
 	binary := buildBinary(t)
 

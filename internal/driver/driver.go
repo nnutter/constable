@@ -29,6 +29,7 @@ import (
 
 	"github.com/nnutter/constable/internal/generated"
 	"github.com/nnutter/constable/internal/metrics"
+	skillcontent "github.com/nnutter/constable/skills/constable"
 )
 
 // Options controls driver output.
@@ -866,14 +867,14 @@ func printText(w *os.File, graph *checker.Graph, cwd string, contextLines int, o
 				}
 				seen[k] = true
 
-				printDiagnostic(w, act.Package.Fset, cwd, contextLines, diag, overlay)
+				printDiagnostic(w, act.Package.Fset, cwd, contextLines, act.Analyzer.Name, diag, overlay)
 			}
 		}
 	}
 	return nil
 }
 
-func printDiagnostic(w *os.File, fset *token.FileSet, cwd string, contextLines int, diag analysis.Diagnostic, overlay map[string][]byte) {
+func printDiagnostic(w *os.File, fset *token.FileSet, cwd string, contextLines int, analyzer string, diag analysis.Diagnostic, overlay map[string][]byte) {
 	printOne := func(pos, end token.Pos, message string) {
 		abs := fset.Position(pos)
 		rel := abs
@@ -898,10 +899,16 @@ func printDiagnostic(w *os.File, fset *token.FileSet, cwd string, contextLines i
 		}
 	}
 
-	printOne(diag.Pos, diag.End, diag.Message)
+	printOne(diag.Pos, diag.End, withCode(diag.Message, analyzer, diag.Category))
 	for _, rel := range diag.Related {
 		printOne(rel.Pos, rel.End, "\t"+rel.Message)
 	}
+}
+
+// withCode appends the code of a diagnostic to its message, so a reader can
+// ask "constable explain" for the repair. The position prefix stays untouched.
+func withCode(message, analyzer, category string) string {
+	return message + " [" + skillcontent.Compose(analyzer, category) + "]"
 }
 
 type jsonTextEdit struct {
@@ -924,6 +931,7 @@ type jsonRelated struct {
 
 type jsonDiagnostic struct {
 	Category       string             `json:"category,omitempty"`
+	Code           string             `json:"code,omitempty"`
 	Posn           string             `json:"posn"`
 	End            string             `json:"end"`
 	Message        string             `json:"message"`
@@ -931,7 +939,7 @@ type jsonDiagnostic struct {
 	Related        []jsonRelated      `json:"related,omitempty"`
 }
 
-func encodeDiagnostic(diag analysis.Diagnostic, fset *token.FileSet, cwd string) jsonDiagnostic {
+func encodeDiagnostic(diag analysis.Diagnostic, fset *token.FileSet, cwd, analyzer string) jsonDiagnostic {
 	var fixes []jsonSuggestedFix
 	for _, fix := range diag.SuggestedFixes {
 		var edits []jsonTextEdit
@@ -955,6 +963,7 @@ func encodeDiagnostic(diag analysis.Diagnostic, fset *token.FileSet, cwd string)
 	}
 	return jsonDiagnostic{
 		Category:       diag.Category,
+		Code:           skillcontent.Compose(analyzer, diag.Category),
 		Posn:           RelativePosition(cwd, fset, diag.Pos).String(),
 		End:            RelativePosition(cwd, fset, cmp.Or(diag.End, diag.Pos)).String(),
 		Message:        diag.Message,
@@ -972,7 +981,7 @@ func printJSON(w *os.File, graph *checker.Graph, cwd string) error {
 		} else if isRoot(act) && hasDiagnostics(act.Diagnostics) {
 			diagnostics := make([]jsonDiagnostic, 0, len(act.Diagnostics))
 			for _, diag := range act.Diagnostics {
-				diagnostics = append(diagnostics, encodeDiagnostic(diag, act.Package.Fset, cwd))
+				diagnostics = append(diagnostics, encodeDiagnostic(diag, act.Package.Fset, cwd, act.Analyzer.Name))
 			}
 			value = diagnostics
 		}
