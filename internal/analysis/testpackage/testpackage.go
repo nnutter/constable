@@ -11,6 +11,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/nnutter/constable/internal/codes"
 	"github.com/nnutter/constable/internal/generated"
 	"github.com/nnutter/constable/internal/report"
 )
@@ -124,9 +125,10 @@ func reportTestFile(pass *analysis.Pass, file *ast.File, tf *token.File, base st
 			return
 		}
 		pass.Report(analysis.Diagnostic{
-			Pos:     file.Name.Pos(),
-			End:     file.Name.End(),
-			Message: report.InternalTestFileShouldBeRenamed(base, parsed.blackboxFile(basePkg), basePkg),
+			Pos:      file.Name.Pos(),
+			End:      file.Name.End(),
+			Category: codes.Name(codes.TestpackageInternalFileIsBlackbox{}),
+			Message:  report.InternalTestFileShouldBeRenamed(base, parsed.blackboxFile(basePkg), basePkg),
 		})
 		return
 	}
@@ -136,17 +138,19 @@ func reportTestFile(pass *analysis.Pass, file *ast.File, tf *token.File, base st
 			return
 		}
 		pass.Report(analysis.Diagnostic{
-			Pos:     file.Name.Pos(),
-			End:     file.Name.End(),
-			Message: report.InternalTestFileCanBeBlackbox(base, parsed.blackboxFile(basePkg), basePkg),
+			Pos:      file.Name.Pos(),
+			End:      file.Name.End(),
+			Category: codes.Name(codes.TestpackageInternalFileCanBeBlackbox{}),
+			Message:  report.InternalTestFileCanBeBlackbox(base, parsed.blackboxFile(basePkg), basePkg),
 		})
 		return
 	}
 	if blackboxPossible {
 		diag := analysis.Diagnostic{
-			Pos:     file.Name.Pos(),
-			End:     file.Name.End(),
-			Message: report.TestFileCanBeBlackbox(base, basePkg),
+			Pos:      file.Name.Pos(),
+			End:      file.Name.End(),
+			Category: codes.Name(codes.TestpackageCanBeBlackbox{}),
+			Message:  report.TestFileCanBeBlackbox(base, basePkg),
 		}
 		if fix := blackboxFix(pass, file, tf, basePkg); fix != nil {
 			diag.SuggestedFixes = []analysis.SuggestedFix{*fix}
@@ -155,9 +159,10 @@ func reportTestFile(pass *analysis.Pass, file *ast.File, tf *token.File, base st
 		return
 	}
 	pass.Report(analysis.Diagnostic{
-		Pos:     file.Name.Pos(),
-		End:     file.Name.End(),
-		Message: report.TestPackageMismatch(parsed.whiteboxFile(), parsed.blackboxFile(basePkg), basePkg),
+		Pos:      file.Name.Pos(),
+		End:      file.Name.End(),
+		Category: codes.Name(codes.TestpackagePackageMismatch{}),
+		Message:  report.TestPackageMismatch(parsed.whiteboxFile(), parsed.blackboxFile(basePkg), basePkg),
 	})
 }
 

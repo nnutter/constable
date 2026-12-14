@@ -8,6 +8,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/nnutter/constable/internal/codes"
 	"github.com/nnutter/constable/internal/generated"
 	"github.com/nnutter/constable/internal/report"
 )
@@ -88,8 +89,9 @@ func reportSpec(pass *analysis.Pass, spec *specInfo, mutated map[types.Object]bo
 			continue
 		}
 		diag := analysis.Diagnostic{
-			Pos:     cand.name.Pos(),
-			Message: report.UnmodifiedVariable(cand.name.Name),
+			Pos:      cand.name.Pos(),
+			Category: codes.Name(codes.UnmodifiedShouldBeConstant{}),
+			Message:  report.UnmodifiedVariable(cand.name.Name),
 		}
 		if spec.fixable {
 			diag.SuggestedFixes = []analysis.SuggestedFix{*suggestedFix(spec.gen, cand.name.Name)}

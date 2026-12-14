@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/nnutter/constable/internal/codes"
 )
 
 // diagnosticsRoot is the embedded folder that holds one file per code, at
@@ -175,11 +177,11 @@ func unknownError(names []string) error {
 
 // defaultCodes names the code of an analyzer that reports one kind of
 // diagnostic and records no usable category.
-var defaultCodes = map[string]string{
-	"errcheck":    "unchecked-error",
-	"nilaway":     "potential-nil-panic",
-	"sumtype":     "missing-cases",
-	"testifylint": "misuse",
+var defaultCodes = map[string]codes.Code{
+	"errcheck":    codes.ErrcheckUncheckedError{},
+	"nilaway":     codes.NilawayPotentialNilPanic{},
+	"sumtype":     codes.SumtypeMissingCases{},
+	"testifylint": codes.TestifylintMisuse{},
 }
 
 // Compose returns the full identifier of a diagnostic that analyzer reports
@@ -196,7 +198,7 @@ func Compose(analyzer, category string) string {
 	if !ok {
 		return analyzer
 	}
-	return analyzer + "/" + code
+	return analyzer + "/" + codes.Name(code)
 }
 
 // isOwnCode reports whether category is the constable code of analyzer rather

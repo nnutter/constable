@@ -6,6 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/nnutter/constable/internal/codes"
 	"github.com/nnutter/constable/internal/generated"
 	"github.com/nnutter/constable/internal/report"
 )
@@ -85,7 +86,17 @@ func checkCall(pass *analysis.Pass, call *ast.CallExpr) {
 	}
 
 	pass.Report(analysis.Diagnostic{
-		Pos:     sel.Sel.Pos(),
-		Message: report.UseTestifyInstead(sel.Sel.Name, testifyPackage),
+		Pos:      sel.Sel.Pos(),
+		Category: codes.Name(codeFor(testifyPackage)),
+		Message:  report.UseTestifyInstead(sel.Sel.Name, testifyPackage),
 	})
+}
+
+// codeFor returns the diagnostic code of the testify package that takes the
+// place of the testing call.
+func codeFor(testifyPackage string) codes.Code {
+	if testifyPackage == "assert" {
+		return codes.TestifyUseAssert{}
+	}
+	return codes.TestifyUseRequire{}
 }

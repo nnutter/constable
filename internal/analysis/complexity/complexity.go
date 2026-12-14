@@ -6,6 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/nnutter/constable/internal/codes"
 	"github.com/nnutter/constable/internal/generated"
 	"github.com/nnutter/constable/internal/report"
 )
@@ -59,8 +60,9 @@ func run(pass *analysis.Pass) (any, error) {
 			complexity := measure(funcDecl.Body)
 			if complexity > limit {
 				pass.Report(analysis.Diagnostic{
-					Pos:     funcDecl.Name.Pos(),
-					Message: report.ComplexityExceedsLimit(funcDecl.Name.Name, complexity, limit),
+					Pos:      funcDecl.Name.Pos(),
+					Category: codes.Name(codes.ComplexityExceedsLimit{}),
+					Message:  report.ComplexityExceedsLimit(funcDecl.Name.Name, complexity, limit),
 				})
 			}
 		}

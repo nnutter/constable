@@ -12,6 +12,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/nnutter/constable/internal/codes"
 	"github.com/nnutter/constable/internal/generated"
 )
 
@@ -555,8 +556,9 @@ func (f *fixFile) startsOwnLine(pos token.Pos) bool {
 
 func (r *reporter) report(pass *analysis.Pass, sym symbol) {
 	diag := analysis.Diagnostic{
-		Pos:     sym.pos,
-		Message: messageFor(sym),
+		Pos:      sym.pos,
+		Category: codes.Name(codes.LeanUnusedDeclaration{}),
+		Message:  messageFor(sym),
 	}
 	if !r.offered {
 		if fix := suggestedFix(pass, sym); fix != nil {

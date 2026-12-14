@@ -8,6 +8,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/nnutter/constable/internal/codes"
 	"github.com/nnutter/constable/internal/generated"
 	"github.com/nnutter/constable/internal/report"
 )
@@ -116,9 +117,10 @@ func checkOperand(pass *analysis.Pass, operand ast.Expr) {
 	}
 
 	pass.Report(analysis.Diagnostic{
-		Pos:     operand.Pos(),
-		End:     operand.End(),
-		Message: report.UsePredicateInstead(exprString(pass.Fset, stripped)),
+		Pos:      operand.Pos(),
+		End:      operand.End(),
+		Category: codes.Name(codes.PredicatesUsePredicateFunction{}),
+		Message:  report.UsePredicateInstead(exprString(pass.Fset, stripped)),
 	})
 }
 

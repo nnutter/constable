@@ -7,6 +7,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/nnutter/constable/internal/codes"
 	"github.com/nnutter/constable/internal/directive"
 	"github.com/nnutter/constable/internal/directive/enum"
 	"github.com/nnutter/constable/internal/generated"
@@ -131,17 +132,20 @@ func qualifiedName(obj types.Object) string {
 	return obj.Pkg().Name() + "." + obj.Name()
 }
 
-func isImpureObject(obj types.Object) bool {
+func impureObjectCode(obj types.Object) (codes.Code, bool) {
 	if obj == nil {
-		return false
+		return nil, false
 	}
 	if builtin, ok := obj.(*types.Builtin); ok {
-		return isPrintBuiltin(builtin.Name())
+		if !isPrintBuiltin(builtin.Name()) {
+			return nil, false
+		}
+		return codes.PureCallsOutput{}, true
 	}
 	if obj.Pkg() == nil {
-		return false
+		return nil, false
 	}
-	return isImpurePackage(obj.Pkg().Path(), obj.Name())
+	return impureCode(obj.Pkg().Path(), obj.Name())
 }
 
 func isPrintBuiltin(name string) bool {
@@ -152,20 +156,22 @@ func isPrintBuiltin(name string) bool {
 	return false
 }
 
-func isImpurePackage(pkgPath, name string) bool {
+// impureCode returns the code of the effect class of a call to pkgPath.name,
+// and whether the call has an effect at all. A pure call reports false.
+func impureCode(pkgPath, name string) (codes.Code, bool) {
 	switch pkgPath {
 	case "log":
-		return true
+		return codes.PureCallsOutput{}, true
 	case "math/rand", "math/rand/v2":
-		return true
+		return codes.PureCallsRandom{}, true
 	case "fmt":
-		return isFmtOutput(name)
+		return codes.PureCallsOutput{}, isFmtOutput(name)
 	case "time":
-		return isClockFunc(name)
+		return codes.PureCallsClock{}, isClockFunc(name)
 	case "os":
-		return isOsEffect(name)
+		return codes.PureCallsOS{}, isOsEffect(name)
 	}
-	return false
+	return nil, false
 }
 
 func isFmtOutput(name string) bool {
@@ -506,14 +512,16 @@ func (state *functionState) reportDelete(call *ast.CallExpr) {
 
 	if orig, ok := state.exprRefersToCallerVisibleMemory(call.Args[0]); ok {
 		state.pass.Report(analysis.Diagnostic{
-			Pos:     call.Pos(),
-			Message: state.message(orig, true),
+			Pos:      call.Pos(),
+			Category: codes.Name(codes.PureMutatesCallerState{}),
+			Message:  state.message(orig, true),
 		})
 	}
 	if name, ok := state.globalOf(call.Args[0]); ok {
 		state.pass.Report(analysis.Diagnostic{
-			Pos:     call.Pos(),
-			Message: report.PureWritesGlobal(name),
+			Pos:      call.Pos(),
+			Category: codes.Name(codes.PureWritesGlobal{}),
+			Message:  report.PureWritesGlobal(name),
 		})
 	}
 }
@@ -530,8 +538,9 @@ func (state *functionState) reportEffects(body *ast.BlockStmt) {
 			state.reportCall(node)
 		case *ast.GoStmt:
 			state.pass.Report(analysis.Diagnostic{
-				Pos:     node.Pos(),
-				Message: report.PureSpawnsGoroutine(),
+				Pos:      node.Pos(),
+				Category: codes.Name(codes.PureSpawnsGoroutine{}),
+				Message:  report.PureSpawnsGoroutine(),
 			})
 		case *ast.SelectorExpr:
 			state.reportSelectorRead(node, lefts)
@@ -543,29 +552,30 @@ func (state *functionState) reportEffects(body *ast.BlockStmt) {
 
 func (state *functionState) reportImpureCall(call *ast.CallExpr) {
 	obj := state.callObject(call)
-	if obj == nil {
-		return
-	}
-	if !isImpureObject(obj) {
+	code, ok := impureObjectCode(obj)
+	if !ok {
 		return
 	}
 	state.pass.Report(analysis.Diagnostic{
-		Pos:     call.Pos(),
-		Message: report.PureCalls(qualifiedName(obj)),
+		Pos:      call.Pos(),
+		Category: codes.Name(code),
+		Message:  report.PureCalls(qualifiedName(obj)),
 	})
 }
 
 func (state *functionState) reportMutationTarget(expr ast.Expr) {
 	if orig, ok := state.visibleMutationOrigin(expr); ok {
 		state.pass.Report(analysis.Diagnostic{
-			Pos:     expr.Pos(),
-			Message: state.message(orig, false),
+			Pos:      expr.Pos(),
+			Category: codes.Name(codes.PureMutatesCallerState{}),
+			Message:  state.message(orig, false),
 		})
 	}
 	if name, ok := state.visibleGlobalName(expr); ok {
 		state.pass.Report(analysis.Diagnostic{
-			Pos:     expr.Pos(),
-			Message: report.PureWritesGlobal(name),
+			Pos:      expr.Pos(),
+			Category: codes.Name(codes.PureWritesGlobal{}),
+			Message:  report.PureWritesGlobal(name),
 		})
 	}
 }
@@ -580,8 +590,9 @@ func (state *functionState) reportSelectorRead(sel *ast.SelectorExpr, lefts map[
 	}
 	if isAmbientVar(obj) {
 		state.pass.Report(analysis.Diagnostic{
-			Pos:     sel.Pos(),
-			Message: report.PureReadsVar(ambientName(obj)),
+			Pos:      sel.Pos(),
+			Category: codes.Name(codes.PureReadsAmbientValue{}),
+			Message:  report.PureReadsVar(ambientName(obj)),
 		})
 	}
 }
